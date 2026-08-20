@@ -1,0 +1,393 @@
+export type ActionRecommendation = 
+  | 'SCALE'
+  | 'MAINTAIN'
+  | 'TEST'
+  | 'RENEW_CREATIVE'
+  | 'PAUSE'
+  | 'REVIEW_LANDING_PAGE'
+  | 'REVIEW_OFFER'
+  | 'REVIEW_AUDIENCE'
+  | 'MONITOR'
+  | 'INSUFFICIENT_DATA';
+
+export type CreativeStatus = 
+  | 'TOP_PERFORMER'
+  | 'GOOD'
+  | 'STABLE'
+  | 'ATTENTION'
+  | 'UNDERPERFORMING'
+  | 'PAUSE_CANDIDATE'
+  | 'INSUFFICIENT_DATA';
+
+export type HealthStatus = 'EXCELLENT' | 'GOOD' | 'ATTENTION' | 'POOR' | 'CRITICAL';
+
+export interface MetaRawRow {
+  [key: string]: any;
+}
+
+export interface MetaNormalizedRow {
+  id?: string;
+  campaign_name: string;
+  adset_name: string;
+  ad_name: string;
+  spend: number;
+  impressions: number;
+  reach: number;
+  link_clicks: number;
+  outbound_clicks?: number;
+  ctr: number; // percentage (e.g. 1.85)
+  cpc: number;
+  cpm: number;
+  frequency: number;
+  results: number;
+  leads: number;
+  cpl: number;
+  purchases: number;
+  cpa: number;
+  revenue: number;
+  roas: number;
+  landing_page_views: number;
+  date?: string;
+  
+  // Video Retention Metrics (Meta Ads Export)
+  video_plays?: number;
+  video_3s_plays?: number;
+  thruplays?: number;
+  video_p25?: number;
+  video_p50?: number;
+  video_p75?: number;
+  video_p95?: number;
+  video_p100?: number;
+  video_avg_watch_time?: number;
+
+  // Raw Data Preservation & Transformation Audit
+  raw_data?: Record<string, string>;
+  raw_spend_str?: string;
+  source_spend?: number;
+}
+
+export interface MetricSummary {
+  spend: number;
+  impressions: number;
+  reach: number;
+  frequency: number;
+  link_clicks: number;
+  ctr: number;
+  cpc: number;
+  cpm: number;
+  results: number;
+  leads: number;
+  cpl: number;
+  purchases: number;
+  cpa: number;
+  revenue: number;
+  roas: number;
+  landing_page_views: number;
+  landing_page_conversion_rate: number;
+}
+
+export interface EntityMetrics extends MetricSummary {
+  id: string;
+  name: string;
+  campaign_name?: string;
+  adset_name?: string;
+  score: number;
+  status: CreativeStatus | HealthStatus;
+  recommended_action: ActionRecommendation;
+  reason: string;
+  confidence: 'HIGH' | 'MEDIUM' | 'LOW';
+}
+
+export interface FunnelStage {
+  stage: string;
+  label: string;
+  count: number;
+  conversionFromPrev: number; // %
+  dropoffFromPrev: number; // %
+  isBottleneck?: boolean;
+}
+
+export interface HealthScore {
+  overallScore: number; // 0-100
+  status: HealthStatus;
+  components: {
+    creativeScore: number;
+    costScore: number;
+    trafficScore: number;
+    conversionScore: number;
+    consistencyScore: number;
+  };
+  mainProblem: string;
+  mainOpportunity: string;
+  priorityAction: string;
+}
+
+export interface UserBenchmarks {
+  targetCpl: number;
+  targetCpa: number;
+  targetCtr: number;
+  targetCpc: number;
+  targetRoas: number;
+  targetCpm: number;
+  targetConversionRate: number;
+}
+
+export interface ValidationFieldReport {
+  field_name: string;
+  field_label: string;
+  source_value: number;
+  processed_value: number;
+  absolute_difference: number;
+  percentage_difference: number;
+  status: 'PASS' | 'WARNING' | 'FAIL';
+  formatted_source: string;
+  formatted_processed: string;
+  message?: string;
+}
+
+export interface ImportAuditLog {
+  filename: string;
+  file_size_bytes: number;
+  upload_timestamp: string;
+  encoding: string;
+  delimiter: string;
+  row_count_original: number;
+  row_count_processed: number;
+  row_count_discarded: number;
+  column_mapping: Record<string, string>;
+  currency: string;
+  parsing_rules: string[];
+  validation_status: 'PASS' | 'WARNING' | 'FAIL';
+  validation_errors: string[];
+  source_total_spend: number;
+  processed_total_spend: number;
+  difference: number;
+}
+
+export type MetricRecognitionStatus = 'RECOGNIZED' | 'UNRECOGNIZED' | 'INVALID_VALUE' | 'MISSING';
+
+export interface HeaderMappingRecord {
+  originalHeader: string;
+  normalizedHeader: string;
+  canonicalMetric: string | null;
+  matchType: 'EXACT' | 'PATTERN' | 'UNMAPPED' | 'MISSING';
+  status: MetricRecognitionStatus;
+  sampleValue?: string | number | null;
+  warning?: string;
+}
+
+export interface ImportDiagnostic {
+  totalHeaders: number;
+  recognizedHeaders: number;
+  unrecognizedHeaders: string[];
+  recognizedVideoMetrics: string[];
+  missingVideoMetrics: string[];
+  invalidNumericValues: number;
+  parserWarnings: string[];
+  normalizationWarnings: string[];
+  headerAuditCatalog: HeaderMappingRecord[];
+  videoDetectionSummary: {
+    status: 'FULL' | 'PARTIAL' | 'NONE';
+    detectedCount: number;
+    totalExpected: number;
+    message: string;
+  };
+}
+
+export interface ImportValidationReport {
+  status: 'PASS' | 'WARNING' | 'FAIL';
+  source_total_spend: number;
+  processed_total_spend: number;
+  spend_difference: number;
+  field_reports: ValidationFieldReport[];
+  validation_messages: string[];
+  audit_log: ImportAuditLog;
+}
+
+export interface ColumnMappingResult {
+  detectedColumns: { [original: string]: string };
+  missingRequired: string[];
+  missingOptional: string[];
+  qualityScore: number; // 0-100%
+  totalRowsParsed: number;
+  sampleRows: MetaNormalizedRow[];
+  validationReport?: ImportValidationReport;
+  diagnostic?: ImportDiagnostic;
+}
+
+export interface StrategicRecommendation {
+  priority: 'HIGH' | 'MEDIUM' | 'LOW';
+  action: ActionRecommendation;
+  title: string;
+  targetEntity: string;
+  reason: string;
+  expectedOutcome: string;
+  confidence: 'HIGH' | 'MEDIUM' | 'LOW';
+}
+
+export interface AIAnalysisReport {
+  executiveSummary: string;
+  whatIsWorking: string[];
+  whatIsNotWorking: string[];
+  mainBottleneck: string;
+  bestCampaigns: string[];
+  worstCampaigns: string[];
+  bestCreatives: string[];
+  worstCreatives: string[];
+  priorityActions: StrategicRecommendation[];
+  creativeHookIdeas: string[];
+  riskWarnings: string[];
+  generatedAt: string;
+}
+
+export interface SavedReport {
+  id: string;
+  filename: string;
+  uploadedAt: string;
+  periodStart?: string;
+  periodEnd?: string;
+  totalSpend: number;
+  dataQualityScore: number;
+  rowCount: number;
+  normalizedData: MetaNormalizedRow[];
+  healthScore: HealthScore;
+  aiReport?: AIAnalysisReport;
+  diagnostic?: ImportDiagnostic;
+}
+
+// ==========================================
+// VIDEO RETENTION TYPES & INTERFACES
+// ==========================================
+
+export type DropOffStepKey = '0_25' | '25_50' | '50_75' | '75_95' | '95_100' | 'NONE';
+
+export type MacroBottleneckStage = 
+  | 'gargalo_no_comeco' 
+  | 'gargalo_no_meio' 
+  | 'gargalo_no_fim' 
+  | 'retencao_consistente' 
+  | 'dados_insuficientes' 
+  | 'dados_inconsistentes';
+
+export type DataQualityStatus = 'VALID' | 'PARTIAL' | 'INSUFFICIENT' | 'INCONSISTENT';
+
+export interface RetentionStepDetail {
+  absDrop: number;
+  pctDropFromPrev: number; // percentage loss relative to previous step, e.g. 42.8%
+  retentionPctOfBase: number; // percentage remaining relative to base, e.g. 70%
+  isAvailable: boolean;
+}
+
+export interface CreativeRetentionMetrics {
+  id: string;
+  ad_name: string;
+  campaign_name: string;
+  adset_name: string;
+  spend: number;
+  impressions: number;
+  ctr: number;
+  cpc: number;
+  cpl: number;
+  leads: number;
+  status: CreativeStatus | HealthStatus | string;
+  
+  // Video Metrics Absolutes
+  video_plays: number;
+  video_3s_plays: number;
+  thruplays: number;
+  video_p25: number;
+  video_p50: number;
+  video_p75: number;
+  video_p95: number;
+  video_p100: number;
+
+  // Base Used
+  baseDenominatorKey: string;
+  baseDenominatorLabel: string;
+  baseCount: number;
+  hasStartMetric: boolean;
+
+  // Retention Rates (% of Base)
+  retentionStartPct: number;
+  retention25Pct: number;
+  retention50Pct: number;
+  retention75Pct: number;
+  retention95Pct: number;
+  retention100Pct: number;
+
+  // Step-by-Step Drop-Off Details
+  stepDropOffs: {
+    step0to25: RetentionStepDetail;
+    step25to50: RetentionStepDetail;
+    step50to75: RetentionStepDetail;
+    step75to95: RetentionStepDetail;
+    step95to100: RetentionStepDetail;
+  };
+
+  // Major Leak / Drop Point
+  biggestDropStep: DropOffStepKey;
+  biggestDropLabel: string; // e.g., "25% → 50%" or "75% → 95%"
+  biggestDropPct: number; // e.g., 42.8%
+  biggestDropAbs: number; // absolute count lost in interval
+  
+  // Bottleneck Classification & Data Quality
+  macroBottleneckStage: MacroBottleneckStage;
+  macroBottleneckLabel: string; // e.g. "Gargalo no Começo (Hook / Abertura)"
+  dataQualityStatus: DataQualityStatus;
+  dataQualityMessage?: string;
+
+  // Volume Confidence Rating
+  confidenceLevel: 'INSUFFICIENT' | 'INITIAL' | 'MODERATE' | 'CONSISTENT';
+  confidenceLabel: string; // e.g., "Sinal Consistente (12.4k reproduções)"
+
+  // Behavioral Quadrant & Hypotheses
+  behavioralSignal: string;
+  creativeElementToInvestigate: string;
+  dropHypothesis: string;
+  practicalRecommendation: string;
+  nextTestSuggestion: string;
+
+  completionRate: number;
+  hasVideoData: boolean;
+}
+
+export interface AccountRetentionFunnel {
+  hasVideoData: boolean;
+  totalCreativesWithVideo: number;
+  totalBaseCount: number;
+  baseLabel: string;
+  hasStartMetric: boolean;
+  totalStart: number;
+  totalP25: number;
+  totalP50: number;
+  totalP75: number;
+  totalP95: number;
+  totalP100: number;
+  retentionStartPct: number;
+  retention25Pct: number;
+  retention50Pct: number;
+  retention75Pct: number;
+  retention95Pct: number;
+  retention100Pct: number;
+  
+  stepDropOffs: {
+    step0to25: RetentionStepDetail;
+    step25to50: RetentionStepDetail;
+    step50to75: RetentionStepDetail;
+    step75to95: RetentionStepDetail;
+    step95to100: RetentionStepDetail;
+  };
+
+  biggestDropStep: DropOffStepKey;
+  biggestDropLabel: string;
+  biggestDropMagnitudePct: number;
+  macroBottleneckStage: MacroBottleneckStage;
+  dataQualityStatus: DataQualityStatus;
+  
+  overallHypothesis: string;
+  overallRecommendation: string;
+  suggestedNextTest: string;
+  creativeElementToInvestigate: string;
+}
+
+
