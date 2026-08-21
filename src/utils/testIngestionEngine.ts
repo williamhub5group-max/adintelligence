@@ -1,7 +1,8 @@
 import { parseFinancialValue, formatBRL } from './financialParser';
 import { normalizeMetaData } from './normalizer';
 import { resolveCanonicalMetric, buildHeaderMappingCatalog, sanitizeHeaderString } from './metricCanonicalizer';
-import { MetaNormalizedRow, ImportDiagnostic } from '../types';
+import { sortHistoriesChronologically } from './periodDetector';
+import { MetaNormalizedRow, ImportDiagnostic, MonthlyHistoricalItemMeta } from '../types';
 
 export interface TestCaseResult {
   id: string;
@@ -396,7 +397,12 @@ export function runComprehensiveQAEngineAudit(): DetailedQAEngineReport {
     })
   );
 
+  // --- HISTORICAL CHRONOLOGICAL SORTING SCENARIOS ---
+  const historyTests = runHistorySortingUnitTests();
+  testDetails.push(...historyTests);
+
   // Compute category results
+
   const categories = Array.from(new Set(testDetails.map(t => t.category)));
   const categoryResults: { [category: string]: 'PASSOU' | 'FALHOU' } = {};
 
@@ -433,5 +439,175 @@ export function runComprehensiveQAEngineAudit(): DetailedQAEngineReport {
 export function runIngestionEngineUnitTests(): TestCaseResult[] {
   const auditReport = runComprehensiveQAEngineAudit();
   return auditReport.testDetails;
+}
+
+/**
+ * Dedicated test suite verifying strict chronological ascending sorting contract.
+ */
+export function runHistorySortingUnitTests(): TestCaseResult[] {
+  const results: TestCaseResult[] = [];
+
+  const createMockMeta = (year: number, month: number, label: string, isPartial = false, startStr = ''): MonthlyHistoricalItemMeta => ({
+    id: `mock-${year}-${month}-${Math.random().toString(36).substring(2, 7)}`,
+    workspace_or_owner_id: 'default',
+    month,
+    year,
+    month_label: label,
+    period_start: startStr || `${year}-${String(month).padStart(2, '0')}-01`,
+    period_end: `${year}-${String(month).padStart(2, '0')}-28`,
+    coverage_status: isPartial ? 'partial_month' : 'complete_month',
+    period_detection_source: 'ROW_DATES',
+    timezone: 'America/Sao_Paulo',
+    original_file_name: `report_${label.toLowerCase().replace(/\s+/g, '_')}.csv`,
+    file_type: 'csv',
+    file_checksum: 'chk123',
+    imported_at: new Date().toISOString(),
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+    processing_status: 'ready',
+    data_quality_status: 'valid',
+    spend: 1000,
+    impressions: 10000,
+    clicks: 500,
+    conversions: 25,
+    roas: 3.5,
+    rowCount: 100,
+    healthScoreNumber: 85
+  });
+
+  // TEST 1: Julho e Junho de 2026 -> Junho, Julho
+  const jul26 = createMockMeta(2026, 7, 'Julho de 2026');
+  const jun26 = createMockMeta(2026, 6, 'Junho de 2026');
+  const out1 = sortHistoriesChronologically([jul26, jun26]);
+  const passed1 = out1[0].month === 6 && out1[1].month === 7;
+  results.push({
+    id: 'HIST_SORT_01',
+    name: 'Ordenar Julho e Junho como Junho e Julho (Ascendente)',
+    category: 'ORDENAÇÃO CRONOLÓGICA DO HISTÓRICO',
+    inputSummary: '[Julho/2026, Junho/2026]',
+    expectedOutput: 'Junho de 2026 antes de Julho de 2026',
+    actualOutput: out1.map(i => i.month_label).join(' -> '),
+    passed: passed1,
+    recognizedMetrics: ['year', 'month'],
+    missingMetrics: [],
+    invalidMetrics: [],
+    warnings: []
+  });
+
+  // TEST 2: Agosto, Maio, Julho, Junho -> Maio, Junho, Julho, Agosto
+  const ago26 = createMockMeta(2026, 8, 'Agosto de 2026');
+  const mai26 = createMockMeta(2026, 5, 'Maio de 2026');
+  const out2 = sortHistoriesChronologically([ago26, mai26, jul26, jun26]);
+  const passed2 = out2[0].month === 5 && out2[1].month === 6 && out2[2].month === 7 && out2[3].month === 8;
+  results.push({
+    id: 'HIST_SORT_02',
+    name: 'Ordenar múltiplos meses desordenados no mesmo ano',
+    category: 'ORDENAÇÃO CRONOLÓGICA DO HISTÓRICO',
+    inputSummary: '[Agosto, Maio, Julho, Junho]',
+    expectedOutput: 'Maio de 2026 -> Junho de 2026 -> Julho de 2026 -> Agosto de 2026',
+    actualOutput: out2.map(i => i.month_label).join(' -> '),
+    passed: passed2,
+    recognizedMetrics: ['year', 'month'],
+    missingMetrics: [],
+    invalidMetrics: [],
+    warnings: []
+  });
+
+  // TEST 3: Anos diferentes: Dezembro/2025 e Janeiro/2026
+  const dez25 = createMockMeta(2025, 12, 'Dezembro de 2025');
+  const nov25 = createMockMeta(2025, 11, 'Novembro de 2025');
+  const jan26 = createMockMeta(2026, 1, 'Janeiro de 2026');
+  const fev26 = createMockMeta(2026, 2, 'Fevereiro de 2026');
+  const out3 = sortHistoriesChronologically([fev26, nov25, jan26, dez25]);
+  const passed3 = out3[0].year === 2025 && out3[0].month === 11 &&
+                  out3[1].year === 2025 && out3[1].month === 12 &&
+                  out3[2].year === 2026 && out3[2].month === 1 &&
+                  out3[3].year === 2026 && out3[3].month === 2;
+  results.push({
+    id: 'HIST_SORT_03',
+    name: 'Ordenar múltiplos anos diferentes em sequência crescente',
+    category: 'ORDENAÇÃO CRONOLÓGICA DO HISTÓRICO',
+    inputSummary: '[Fev/26, Nov/25, Jan/26, Dez/25]',
+    expectedOutput: 'Nov/2025 -> Dez/2025 -> Jan/2026 -> Fev/2026',
+    actualOutput: out3.map(i => i.month_label).join(' -> '),
+    passed: passed3,
+    recognizedMetrics: ['year', 'month'],
+    missingMetrics: [],
+    invalidMetrics: [],
+    warnings: []
+  });
+
+  // TEST 4: Período parcial de Julho/2026 preserva posição de Julho
+  const jul26Partial = createMockMeta(2026, 7, 'Julho de 2026 (Parcial)', true, '2026-07-01');
+  const out4 = sortHistoriesChronologically([ago26, jul26Partial, jun26]);
+  const passed4 = out4[0].month === 6 && out4[1].month === 7 && out4[2].month === 8;
+  results.push({
+    id: 'HIST_SORT_04',
+    name: 'Período parcial ocupa a posição cronológica do respectivo mês',
+    category: 'ORDENAÇÃO CRONOLÓGICA DO HISTÓRICO',
+    inputSummary: '[Agosto/26, Julho/26 Parcial, Junho/26]',
+    expectedOutput: 'Junho/2026 -> Julho/2026 (Parcial) -> Agosto/2026',
+    actualOutput: out4.map(i => i.month_label).join(' -> '),
+    passed: passed4,
+    recognizedMetrics: ['year', 'month', 'coverage_status'],
+    missingMetrics: [],
+    invalidMetrics: [],
+    warnings: []
+  });
+
+  // TEST 5: Não mutação da coleção original
+  const originalList = [jul26, jun26];
+  const out5 = sortHistoriesChronologically(originalList);
+  const passed5 = originalList[0].month === 7 && out5[0].month === 6;
+  results.push({
+    id: 'HIST_SORT_05',
+    name: 'Imutabilidade da coleção de entrada',
+    category: 'ORDENAÇÃO CRONOLÓGICA DO HISTÓRICO',
+    inputSummary: 'originalList = [Julho, Junho]',
+    expectedOutput: 'originalList preserva Julho na posição 0',
+    actualOutput: `Original pos 0: ${originalList[0].month_label}, Retorno pos 0: ${out5[0].month_label}`,
+    passed: passed5,
+    recognizedMetrics: ['immutability'],
+    missingMetrics: [],
+    invalidMetrics: [],
+    warnings: []
+  });
+
+  // TEST 6: Não ordenação alfabética (Maio mês 5 vem antes de Agosto mês 8 mesmo que 'A' < 'M')
+  const out6 = sortHistoriesChronologically([ago26, mai26]);
+  const passed6 = out6[0].month === 5 && out6[1].month === 8;
+  results.push({
+    id: 'HIST_SORT_06',
+    name: 'Ordenação numérica cronológica em vez de alfabética',
+    category: 'ORDENAÇÃO CRONOLÓGICA DO HISTÓRICO',
+    inputSummary: '[Agosto, Maio]',
+    expectedOutput: 'Maio de 2026 antes de Agosto de 2026 (5 < 8)',
+    actualOutput: `${out6[0].month_label} -> ${out6[1].month_label}`,
+    passed: passed6,
+    recognizedMetrics: ['numeric_sort'],
+    missingMetrics: [],
+    invalidMetrics: [],
+    warnings: []
+  });
+
+  // TEST 7: Registros com datas/meses inválidos posicionados ao final
+  const invalidMeta = { ...createMockMeta(0, 0, 'Relatório Corrompido'), year: 0, month: 0, period_start: '' };
+  const out7 = sortHistoriesChronologically([invalidMeta, jun26, mai26]);
+  const passed7 = out7[0].month === 5 && out7[1].month === 6 && out7[2].month === 0;
+  results.push({
+    id: 'HIST_SORT_07',
+    name: 'Registros inválidos posicionados ao final de forma resiliente',
+    category: 'ORDENAÇÃO CRONOLÓGICA DO HISTÓRICO',
+    inputSummary: '[Inválido, Junho, Maio]',
+    expectedOutput: 'Maio de 2026 -> Junho de 2026 -> Inválido',
+    actualOutput: out7.map(i => i.month_label).join(' -> '),
+    passed: passed7,
+    recognizedMetrics: ['error_resilience'],
+    missingMetrics: [],
+    invalidMetrics: [],
+    warnings: []
+  });
+
+  return results;
 }
 

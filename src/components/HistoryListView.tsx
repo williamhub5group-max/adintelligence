@@ -13,7 +13,7 @@ import {
   Sparkles
 } from 'lucide-react';
 import { MonthlyHistoricalItemMeta } from '../types';
-import { formatDateBR } from '../utils/periodDetector';
+import { formatDateBR, sortHistoriesChronologically } from '../utils/periodDetector';
 
 interface HistoryListViewProps {
   histories: MonthlyHistoricalItemMeta[];
@@ -32,18 +32,24 @@ export default function HistoryListView({
 }: HistoryListViewProps) {
   const [deleteCandidate, setDeleteCandidate] = useState<MonthlyHistoricalItemMeta | null>(null);
 
-  // Group histories by Year descending
+  // Group histories by Year ascending
   const groupedByYear: Record<number, MonthlyHistoricalItemMeta[]> = {};
   histories.forEach(h => {
-    if (!groupedByYear[h.year]) {
-      groupedByYear[h.year] = [];
+    const y = typeof h.year === 'number' && !isNaN(h.year) ? h.year : 0;
+    if (!groupedByYear[y]) {
+      groupedByYear[y] = [];
     }
-    groupedByYear[h.year].push(h);
+    groupedByYear[y].push(h);
   });
 
+  // Sort years ascending: e.g. 2025 before 2026 (0 / invalid at the end)
   const sortedYears = Object.keys(groupedByYear)
     .map(Number)
-    .sort((a, b) => b - a);
+    .sort((a, b) => {
+      if (a === 0) return 1;
+      if (b === 0) return -1;
+      return a - b;
+    });
 
   return (
     <div id="history-list-view" className="space-y-6">
@@ -127,7 +133,7 @@ export default function HistoryListView({
 
               {/* Month Cards Grid */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {groupedByYear[year].map((item) => {
+                {sortHistoriesChronologically(groupedByYear[year]).map((item) => {
                   const isPartial = item.coverage_status === 'partial_month';
 
                   return (

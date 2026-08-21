@@ -2,6 +2,9 @@ import {
   MonthlyHistoricalItemMeta, 
   MonthlyAnalysisHistoryRecord 
 } from '../types';
+import { sortHistoriesChronologically } from './periodDetector';
+
+export { sortHistoriesChronologically };
 
 const LOCAL_STORAGE_KEY = 'hubfive_monthly_history_cache';
 
@@ -31,7 +34,7 @@ export async function fetchMonthlyHistories(): Promise<MonthlyHistoricalItemMeta
     const res = await fetch('/api/history');
     if (res.ok) {
       const data = await res.json();
-      return data.histories || [];
+      return sortHistoriesChronologically<MonthlyHistoricalItemMeta>(data.histories || []);
     }
   } catch (err) {
     console.warn('Falha ao conectar com endpoint /api/history. Usando cache local:', err);
@@ -39,7 +42,7 @@ export async function fetchMonthlyHistories(): Promise<MonthlyHistoricalItemMeta
 
   // Local fallback
   const local = getLocalCache();
-  return local.map(r => ({
+  const mapped = local.map(r => ({
     id: r.id,
     workspace_or_owner_id: r.workspace_or_owner_id,
     month: r.month,
@@ -65,10 +68,9 @@ export async function fetchMonthlyHistories(): Promise<MonthlyHistoricalItemMeta
     healthScoreNumber: r.healthScoreSnapshot?.overallScore ?? 0,
     created_at: r.created_at,
     updated_at: r.updated_at
-  })).sort((a, b) => {
-    if (b.year !== a.year) return b.year - a.year;
-    return b.month - a.month;
-  });
+  }));
+
+  return sortHistoriesChronologically<MonthlyHistoricalItemMeta>(mapped);
 }
 
 /**

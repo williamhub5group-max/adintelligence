@@ -100,10 +100,19 @@ app.get('/api/history', async (req, res) => {
       updated_at: r.updated_at || r.imported_at
     }));
 
-    // Sort descending: year DESC, then month DESC
+    // Sort chronologically ascending: year ASC, month ASC, then period_start ASC
     metaList.sort((a, b) => {
-      if (b.year !== a.year) return b.year - a.year;
-      return b.month - a.month;
+      const yearA = typeof a.year === 'number' && !isNaN(a.year) ? a.year : 999999;
+      const yearB = typeof b.year === 'number' && !isNaN(b.year) ? b.year : 999999;
+      if (yearA !== yearB) return yearA - yearB;
+
+      const monthA = typeof a.month === 'number' && !isNaN(a.month) ? a.month : 999999;
+      const monthB = typeof b.month === 'number' && !isNaN(b.month) ? b.month : 999999;
+      if (monthA !== monthB) return monthA - monthB;
+
+      const startA = a.period_start || '';
+      const startB = b.period_start || '';
+      return startA.localeCompare(startB);
     });
 
     res.json({ histories: metaList });

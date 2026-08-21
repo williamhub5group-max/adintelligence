@@ -291,3 +291,73 @@ export function detectReportPeriod(
     message
   };
 }
+
+/**
+ * Centralized, deterministic chronological sorting for monthly histories.
+ * Sorts strictly in ascending chronological order:
+ *  1. Year ASC (e.g. 2025 before 2026)
+ *  2. Month ASC (e.g. 1 = Janeiro, 6 = Junho, 7 = Julho)
+ *  3. Fallback: period_start ISO string ASC
+ * Invalid/corrupt records are safely placed at the end without crashing or mutating original array.
+ */
+export function sortHistoriesChronologically<T extends { 
+  year?: number | null; 
+  month?: number | null; 
+  period_start?: string | null;
+}>(items: T[]): T[] {
+  if (!items || !Array.isArray(items)) return [];
+
+  return [...items].sort((a, b) => {
+    const isValidYear = (y: any): y is number => typeof y === 'number' && !isNaN(y) && y > 1900 && y < 3000;
+    const isValidMonth = (m: any): m is number => typeof m === 'number' && !isNaN(m) && m >= 1 && m <= 12;
+
+    const aValidY = isValidYear(a.year);
+    const bValidY = isValidYear(b.year);
+    const aValidM = isValidMonth(a.month);
+    const bValidM = isValidMonth(b.month);
+
+    // If both have valid year & month, use numerical year * 100 + month
+    if (aValidY && aValidM && bValidY && bValidM) {
+      const keyA = (a.year as number) * 100 + (a.month as number);
+      const keyB = (b.year as number) * 100 + (b.month as number);
+      if (keyA !== keyB) return keyA - keyB;
+
+      // Fallback tie-breaker: period_start
+      const startA = a.period_start || '';
+      const startB = b.period_start || '';
+      return startA.localeCompare(startB);
+    }
+
+    // Try fallback to period_start if year/month is incomplete
+    const parseStartYearMonth = (item: T) => {
+      if (item.period_start && typeof item.period_start === 'string') {
+        const parts = item.period_start.split('-');
+        if (parts.length >= 2) {
+          const y = parseInt(parts[0], 10);
+          const m = parseInt(parts[1], 10);
+          if (isValidYear(y) && isValidMonth(m)) {
+            return y * 100 + m;
+          }
+        }
+      }
+      return null;
+    };
+
+    const keyFallbackA = aValidY && aValidM ? (a.year as number) * 100 + (a.month as number) : parseStartYearMonth(a);
+    const keyFallbackB = bValidY && bValidM ? (b.year as number) * 100 + (b.month as number) : parseStartYearMonth(b);
+
+    if (keyFallbackA !== null && keyFallbackB !== null) {
+      if (keyFallbackA !== keyFallbackB) return keyFallbackA - keyFallbackB;
+      const startA = a.period_start || '';
+      const startB = b.period_start || '';
+      return startA.localeCompare(startB);
+    }
+
+    // Valid records come before invalid records
+    if (keyFallbackA !== null && keyFallbackB === null) return -1;
+    if (keyFallbackA === null && keyFallbackB !== null) return 1;
+
+    // Both invalid - preserve stable relative order or period_start fallback
+    return 0;
+  });
+}
