@@ -15,6 +15,7 @@ import ImportValidationCard from './components/ImportValidationCard';
 import EmptyStateView from './components/EmptyStateView';
 import HistoryListView from './components/HistoryListView';
 import ImportMonthlyModal from './components/ImportMonthlyModal';
+import MonthlyComparisonView from './components/MonthlyComparisonView';
 
 import { DEMO_META_ROWS } from './utils/demoData';
 import { calculateMetricSummary, buildFunnelData } from './utils/calculator';
@@ -48,7 +49,8 @@ import {
   Video, 
   LayoutDashboard,
   Sparkles,
-  ShieldCheck
+  ShieldCheck,
+  ArrowRightLeft
 } from 'lucide-react';
 
 export default function App() {
@@ -76,6 +78,11 @@ export default function App() {
   const [isLoadingHistory, setIsLoadingHistory] = useState<boolean>(false);
   const [historyAiReport, setHistoryAiReport] = useState<AIAnalysisReport | null>(null);
   const [isLoadingHistoryAi, setIsLoadingHistoryAi] = useState<boolean>(false);
+
+  // Historical Comparison state
+  const [isComparingHistory, setIsComparingHistory] = useState<boolean>(false);
+  const [comparisonPrimaryId, setComparisonPrimaryId] = useState<string | undefined>(undefined);
+  const [comparisonReferenceId, setComparisonReferenceId] = useState<string | undefined>(undefined);
 
   const hasReport = rows.length > 0 && validationReport !== undefined;
 
@@ -250,6 +257,7 @@ export default function App() {
   const handleMonthSaved = (savedRecord: MonthlyAnalysisHistoryRecord) => {
     loadHistories();
     setSelectedHistory(savedRecord);
+    setIsComparingHistory(false);
     setHistorySubTab('dashboard');
     setHistoryAiReport(savedRecord.aiReportSnapshot || null);
     setActiveTab('history');
@@ -257,6 +265,28 @@ export default function App() {
 
   const handleExitHistoricalView = () => {
     setSelectedHistory(null);
+    setIsComparingHistory(false);
+  };
+
+  const handleStartComparison = (primaryId?: string, referenceId?: string) => {
+    setComparisonPrimaryId(primaryId);
+    setComparisonReferenceId(referenceId);
+    setSelectedHistory(null);
+    setIsComparingHistory(true);
+    setActiveTab('history');
+  };
+
+  const handleExitComparison = () => {
+    setIsComparingHistory(false);
+    setComparisonPrimaryId(undefined);
+    setComparisonReferenceId(undefined);
+  };
+
+  const handleOpenSingleFromComparison = (id: string) => {
+    setIsComparingHistory(false);
+    setComparisonPrimaryId(undefined);
+    setComparisonReferenceId(undefined);
+    handleSelectHistoryMonth(id);
   };
 
   // Load Demo Data on explicit user request
@@ -285,7 +315,7 @@ export default function App() {
   };
 
   return (
-    <div id="app-root" className="min-h-screen bg-[#05070c] text-white font-sans antialiased selection:bg-blue-600 selection:text-white flex flex-col">
+    <div id="app-root" className="min-h-screen bg-black text-white font-sans antialiased selection:bg-blue-600 selection:text-white flex flex-col">
       
       {/* Top Navigation */}
       <Navbar
@@ -325,68 +355,91 @@ export default function App() {
         />
 
         {/* Content View Area */}
-        <main id="main-content-area" className="flex-1 p-4 sm:p-5 space-y-4 overflow-y-auto">
+        <main id="main-content-area" className="flex-1 p-4 sm:p-6 space-y-6 overflow-y-auto">
           
           {/* ---------------------------------------------------- */}
-          {/* CONTEXT 1: HISTORICAL ANALYSIS ACTIVE VIEW            */}
+          {/* CONTEXT 1: HISTORICAL COMPARISON VIEW                */}
           {/* ---------------------------------------------------- */}
-          {activeTab === 'history' && selectedHistory !== null && (
-            <div className="space-y-4">
+          {activeTab === 'history' && isComparingHistory && (
+            <MonthlyComparisonView
+              histories={monthlyHistories}
+              initialPrimaryId={comparisonPrimaryId}
+              initialReferenceId={comparisonReferenceId}
+              onBackToHistory={handleExitComparison}
+              onOpenSingleHistory={handleOpenSingleFromComparison}
+            />
+          )}
+
+          {/* ---------------------------------------------------- */}
+          {/* CONTEXT 2: HISTORICAL ANALYSIS ACTIVE VIEW            */}
+          {/* ---------------------------------------------------- */}
+          {activeTab === 'history' && !isComparingHistory && selectedHistory !== null && (
+            <div className="space-y-6 animate-fadeIn">
               
               {/* Executive History Top Banner */}
-              <div className="bg-[#090d16] border border-[#151d2f] rounded-xl p-4 space-y-3">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="bg-[#050811] border border-blue-500/30 rounded-2xl p-5 shadow-lg shadow-blue-500/5 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="flex items-start sm:items-center gap-3">
                     <button
                       onClick={handleExitHistoricalView}
-                      className="p-1.5 bg-[#05070c] hover:bg-[#151d2f] border border-[#182033] rounded-lg text-zinc-300 hover:text-white transition-all cursor-pointer shrink-0 mt-0.5 sm:mt-0"
+                      className="p-2 bg-[#0a0f1d] hover:bg-[#141d33] border border-[#1a2540] rounded-xl text-zinc-300 hover:text-white transition-all cursor-pointer shrink-0 mt-0.5 sm:mt-0"
                       title="Voltar à Lista de Meses"
                     >
                       <ArrowLeft className="w-4 h-4" />
                     </button>
                     <div>
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-[10px] font-mono font-semibold uppercase tracking-wider text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded border border-blue-500/20">
-                          Histórico
+                      <div className="flex items-center gap-2.5 flex-wrap">
+                        <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-blue-400 bg-blue-500/10 px-2.5 py-0.5 rounded border border-blue-500/20">
+                          Memória Histórica
                         </span>
-                        <h2 className="text-base font-bold text-white tracking-tight">
+                        <h2 className="text-lg sm:text-xl font-black text-white tracking-tight">
                           {selectedHistory.month_label}
                         </h2>
-                        <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-semibold border ${
+                        <span className={`px-2.5 py-0.5 rounded text-[10px] font-mono font-bold border ${
                           selectedHistory.coverage_status === 'complete_month'
-                            ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-                            : 'bg-amber-500/10 text-amber-400 border-amber-500/20'
+                            ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+                            : 'bg-amber-500/10 text-amber-400 border-amber-500/30'
                         }`}>
                           {selectedHistory.coverage_status === 'complete_month'
                             ? 'Mês Completo'
                             : `Período Parcial (${formatDateBR(selectedHistory.period_start)} a ${formatDateBR(selectedHistory.period_end)})`}
                         </span>
                       </div>
-                      <p className="text-xs text-zinc-400 mt-0.5">
-                        Arquivo: <span className="font-mono text-zinc-300">{selectedHistory.original_file_name}</span> • {histRows.length} registros
+                      <p className="text-xs text-zinc-400 mt-1">
+                        Arquivo: <span className="font-mono text-zinc-300">{selectedHistory.original_file_name}</span> • Importado em {new Date(selectedHistory.imported_at).toLocaleDateString('pt-BR')} • {histRows.length} registros
                       </p>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
+                    {monthlyHistories.length >= 2 && (
+                      <button
+                        onClick={() => handleStartComparison(selectedHistory.id)}
+                        className="px-3.5 py-1.5 text-xs font-semibold text-blue-400 hover:text-blue-300 bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/20 rounded-xl transition-all cursor-pointer flex items-center gap-1.5"
+                      >
+                        <ArrowRightLeft className="w-3.5 h-3.5" />
+                        <span>Comparar Período</span>
+                      </button>
+                    )}
+
                     <button
                       onClick={() => setIsHistoricalImportOpen(true)}
-                      className="px-3 py-1.5 text-xs font-medium text-zinc-300 hover:text-white bg-[#05070c] hover:bg-[#151d2f] border border-[#182033] rounded-lg transition-all cursor-pointer"
+                      className="px-3.5 py-1.5 text-xs font-semibold text-zinc-300 hover:text-white bg-[#0a0f1d] hover:bg-[#141d33] border border-[#1a2540] rounded-xl transition-all cursor-pointer"
                     >
                       Substituir Relatório
                     </button>
                     <button
                       onClick={handleExitHistoricalView}
-                      className="px-3 py-1.5 text-xs font-medium text-blue-400 hover:text-blue-300 bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/20 rounded-lg transition-all cursor-pointer flex items-center gap-1.5"
+                      className="px-3.5 py-1.5 text-xs font-semibold text-zinc-400 hover:text-zinc-200 bg-[#0a0f1d] hover:bg-[#141d33] border border-[#1a2540] rounded-xl transition-all cursor-pointer flex items-center gap-1.5"
                     >
                       <CalendarDays className="w-3.5 h-3.5" />
-                      <span>Ver Todos</span>
+                      <span>Ver Todos os Meses</span>
                     </button>
                   </div>
                 </div>
 
                 {/* Sub-Navigation Tabs within Historical Month */}
-                <div className="flex items-center gap-1.5 overflow-x-auto pt-2 border-t border-[#151d2f]">
+                <div className="flex items-center gap-2 overflow-x-auto pt-2 border-t border-[#141b2d]">
                   {[
                     { id: 'dashboard', label: 'Visão Geral', icon: LayoutDashboard },
                     { id: 'campaigns', label: 'Campanhas', icon: Layers },
@@ -401,10 +454,10 @@ export default function App() {
                       <button
                         key={tab.id}
                         onClick={() => setHistorySubTab(tab.id)}
-                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer whitespace-nowrap ${
+                        className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
                           isActive
-                            ? 'bg-blue-600 text-white font-semibold'
-                            : 'bg-[#05070c] text-zinc-400 hover:text-zinc-200 border border-[#182033]'
+                            ? 'bg-blue-600 text-white shadow-md shadow-blue-600/25'
+                            : 'bg-[#03060f] text-zinc-400 hover:text-zinc-200 border border-[#141d33]'
                         }`}
                       >
                         <Icon className="w-3.5 h-3.5" />
@@ -417,7 +470,7 @@ export default function App() {
 
               {/* Historical Sub-Tab Views */}
               {historySubTab === 'dashboard' && (
-                <div className="space-y-4">
+                <div className="space-y-6">
                   {selectedHistory.validationReportSnapshot && (
                     <ImportValidationCard 
                       validationReport={selectedHistory.validationReportSnapshot}
@@ -434,11 +487,11 @@ export default function App() {
               )}
 
               {historySubTab === 'campaigns' && (
-                <div className="space-y-4">
+                <div className="space-y-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h2 className="text-base font-bold text-white flex items-center gap-2">
-                        <Layers className="w-4 h-4 text-blue-400" />
+                      <h2 className="text-xl font-bold text-white flex items-center gap-2">
+                        <Layers className="w-5 h-5 text-blue-400" />
                         <span>Gestão de Campanhas • {selectedHistory.month_label}</span>
                       </h2>
                       <p className="text-xs text-zinc-400">Hierarquia de campanhas do período histórico selecionado</p>
@@ -449,11 +502,11 @@ export default function App() {
               )}
 
               {historySubTab === 'adsets' && (
-                <div className="space-y-4">
+                <div className="space-y-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h2 className="text-base font-bold text-white flex items-center gap-2">
-                        <Users className="w-4 h-4 text-blue-400" />
+                      <h2 className="text-xl font-bold text-white flex items-center gap-2">
+                        <Users className="w-5 h-5 text-blue-400" />
                         <span>Conjuntos de Anúncios (AdSets) • {selectedHistory.month_label}</span>
                       </h2>
                       <p className="text-xs text-zinc-400">Segmentação e custos por conjunto no mês histórico</p>
@@ -464,11 +517,11 @@ export default function App() {
               )}
 
               {historySubTab === 'creatives' && (
-                <div className="space-y-4">
+                <div className="space-y-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h2 className="text-base font-bold text-white flex items-center gap-2">
-                        <Flame className="w-4 h-4 text-blue-400" />
+                      <h2 className="text-xl font-bold text-white flex items-center gap-2">
+                        <Flame className="w-5 h-5 text-blue-400" />
                         <span>Criativos & Anúncios • {selectedHistory.month_label}</span>
                       </h2>
                       <p className="text-xs text-zinc-400">Performance e retenção de criativos no mês consolidado</p>
@@ -486,7 +539,7 @@ export default function App() {
               )}
 
               {historySubTab === 'video-retention' && (
-                <div className="space-y-4">
+                <div className="space-y-6">
                   <VideoRetentionSection 
                     rows={histRows} 
                     creatives={histCreativeMetrics} 
@@ -514,15 +567,16 @@ export default function App() {
           )}
 
           {/* ---------------------------------------------------- */}
-          {/* CONTEXT 2: HISTORICAL LIST VIEW                      */}
+          {/* CONTEXT 3: HISTORICAL LIST VIEW                      */}
           {/* ---------------------------------------------------- */}
-          {activeTab === 'history' && selectedHistory === null && (
+          {activeTab === 'history' && !isComparingHistory && selectedHistory === null && (
             <HistoryListView 
               histories={monthlyHistories}
               isLoading={isLoadingHistory}
               onOpenImport={() => setIsHistoricalImportOpen(true)}
               onSelectMonth={handleSelectHistoryMonth}
               onDeleteMonth={handleDeleteHistoryMonth}
+              onOpenComparison={handleStartComparison}
             />
           )}
 
@@ -532,14 +586,14 @@ export default function App() {
           {activeTab !== 'history' && (
             <>
               {/* Active Report Header Bar */}
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 bg-[#090d16] border border-[#151d2f] rounded-xl px-4 py-2.5">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-[#050811] border border-[#141b2d] rounded-2xl px-4 py-3">
                 <div className="flex items-center gap-2 text-xs text-zinc-400">
-                  <span className="font-medium text-zinc-200">Relatório Ativo:</span>
+                  <span className="font-semibold text-zinc-200">Relatório Ativo:</span>
                   {hasReport ? (
                     <>
-                      <span className="font-mono text-blue-400 bg-blue-500/10 px-1.5 py-0.5 rounded border border-blue-500/20">{activeFilename}</span>
-                      <span className="hidden sm:inline text-zinc-600">•</span>
-                      <span className="hidden sm:inline font-mono text-zinc-400">{rows.length} registros</span>
+                      <span className="font-mono text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded border border-blue-500/20">{activeFilename}</span>
+                      <span className="hidden sm:inline">•</span>
+                      <span className="hidden sm:inline font-mono">{rows.length} registros processados</span>
                     </>
                   ) : (
                     <span className="text-amber-400 font-medium">Nenhum relatório importado</span>
@@ -549,7 +603,7 @@ export default function App() {
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => setIsUploadOpen(true)}
-                    className="text-xs text-blue-400 hover:text-blue-300 flex items-center gap-1 font-medium cursor-pointer px-2.5 py-1 bg-blue-500/10 border border-blue-500/20 rounded-lg hover:bg-blue-500/20 transition-all"
+                    className="text-xs text-blue-400 hover:text-blue-300 flex items-center gap-1 font-semibold cursor-pointer px-3 py-1 bg-blue-500/10 border border-blue-500/20 rounded-lg hover:bg-blue-500/20 transition-all"
                   >
                     <FileUp className="w-3.5 h-3.5" />
                     <span>{hasReport ? 'Trocar Relatório' : 'Importar Relatório'}</span>
@@ -567,7 +621,7 @@ export default function App() {
 
               {/* READY STATE: DASHBOARD GERAL */}
               {hasReport && activeTab === 'dashboard' && (
-                <div className="space-y-4">
+                <div className="space-y-6">
                   <ImportValidationCard 
                     validationReport={validationReport}
                     filename={activeFilename}
@@ -583,11 +637,11 @@ export default function App() {
 
               {/* READY STATE: CAMPANHAS */}
               {hasReport && activeTab === 'campaigns' && (
-                <div className="space-y-4">
+                <div className="space-y-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h2 className="text-base font-bold text-white flex items-center gap-2">
-                        <Layers className="w-4 h-4 text-blue-400" />
+                      <h2 className="text-xl font-bold text-white flex items-center gap-2">
+                        <Layers className="w-5 h-5 text-blue-400" />
                         <span>Gestão & Diagnóstico de Campanhas</span>
                       </h2>
                       <p className="text-xs text-zinc-400">Nível 1 de hierarquia de mídia no Meta Ads</p>
@@ -599,11 +653,11 @@ export default function App() {
 
               {/* READY STATE: CONJUNTOS DE ANÚNCIOS (ADSETS) */}
               {hasReport && activeTab === 'adsets' && (
-                <div className="space-y-4">
+                <div className="space-y-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h2 className="text-base font-bold text-white flex items-center gap-2">
-                        <Users className="w-4 h-4 text-blue-400" />
+                      <h2 className="text-xl font-bold text-white flex items-center gap-2">
+                        <Users className="w-5 h-5 text-blue-400" />
                         <span>Conjuntos de Anúncios (AdSets)</span>
                       </h2>
                       <p className="text-xs text-zinc-400">Análise de segmentação de público e frequência</p>
@@ -615,11 +669,11 @@ export default function App() {
 
               {/* READY STATE: CRIATIVOS & ANÚNCIOS */}
               {hasReport && activeTab === 'creatives' && (
-                <div className="space-y-4">
+                <div className="space-y-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h2 className="text-base font-bold text-white flex items-center gap-2">
-                        <Flame className="w-4 h-4 text-blue-400" />
+                      <h2 className="text-xl font-bold text-white flex items-center gap-2">
+                        <Flame className="w-5 h-5 text-blue-400" />
                         <span>Creative Intelligence • Ranking & Retenção de Vídeo</span>
                       </h2>
                       <p className="text-xs text-zinc-400">Classificação de retenção de atenção, CTR, CPC e diagnóstico comportamental de Hooks</p>
@@ -638,7 +692,7 @@ export default function App() {
 
               {/* READY STATE: RETENÇÃO DE VÍDEO DOS CRIATIVOS */}
               {hasReport && activeTab === 'video-retention' && (
-                <div className="space-y-4">
+                <div className="space-y-6">
                   <VideoRetentionSection 
                     rows={rows} 
                     creatives={creativeMetrics} 
@@ -665,15 +719,15 @@ export default function App() {
 
               {/* TAB 6: IMPORTAR */}
               {activeTab === 'upload' && (
-                <div className="bg-[#090d16] border border-[#151d2f] rounded-xl p-8 max-w-xl mx-auto space-y-4 text-center">
-                  <FileUp className="w-10 h-10 text-blue-400 mx-auto" />
-                  <h3 className="text-base font-bold text-white">Importar Novo Arquivo CSV ou XLSX</h3>
+                <div className="bg-[#050811] border border-[#141b2d] rounded-2xl p-8 max-w-xl mx-auto space-y-4 text-center">
+                  <FileUp className="w-12 h-12 text-blue-400 mx-auto" />
+                  <h3 className="text-lg font-bold text-white">Importar Novo Arquivo CSV ou XLSX</h3>
                   <p className="text-xs text-zinc-400 leading-relaxed">
                     Envie a exportação do seu Gerenciador de Anúncios Meta Ads. Nosso normalizador detecta colunas em português e inglês automaticamente.
                   </p>
                   <button
                     onClick={() => setIsUploadOpen(true)}
-                    className="px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white font-medium rounded-lg text-xs transition-all cursor-pointer"
+                    className="px-6 py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-semibold rounded-xl text-xs transition-all cursor-pointer shadow-md shadow-blue-600/25"
                   >
                     Abrir Central de Upload
                   </button>
@@ -682,15 +736,15 @@ export default function App() {
 
               {/* TAB 7: CONFIGURAÇÕES & METAS */}
               {activeTab === 'settings' && (
-                <div className="bg-[#090d16] border border-[#151d2f] rounded-xl p-8 max-w-xl mx-auto space-y-4 text-center">
-                  <Settings2 className="w-10 h-10 text-blue-400 mx-auto" />
-                  <h3 className="text-base font-bold text-white">Configuração de Metas & Benchmarks</h3>
+                <div className="bg-[#050811] border border-[#141b2d] rounded-2xl p-8 max-w-xl mx-auto space-y-4 text-center">
+                  <Settings2 className="w-12 h-12 text-blue-400 mx-auto" />
+                  <h3 className="text-lg font-bold text-white">Configuração de Metas & Benchmarks</h3>
                   <p className="text-xs text-zinc-400 leading-relaxed">
                     Defina seu CPL desejado, CPA, CTR mínimo e CPC máximo para recalibrar o motor determinístico.
                   </p>
                   <button
                     onClick={() => setIsSettingsOpen(true)}
-                    className="px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white font-medium rounded-lg text-xs transition-all cursor-pointer"
+                    className="px-6 py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-semibold rounded-xl text-xs transition-all cursor-pointer shadow-md shadow-blue-600/25"
                   >
                     Editar Metas & Parâmetros
                   </button>

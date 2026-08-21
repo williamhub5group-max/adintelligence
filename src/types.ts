@@ -463,4 +463,215 @@ export interface MonthlyAnalysisHistoryRecord extends MonthlyHistoricalItemMeta 
   analysis_engine_version: string;
 }
 
+// ==========================================
+// MONTHLY PERFORMANCE COMPARISON CONTRACT
+// ==========================================
+
+export type MetricSemantic = 'HIGHER_BETTER' | 'LOWER_BETTER' | 'CONTEXTUAL_NEUTRAL';
+
+export type ComparisonDeltaStatus = 'improved' | 'declined' | 'stable' | 'inconclusive' | 'no_base';
+
+export interface MetricDelta {
+  key: string;
+  label: string;
+  primaryValue: number | null;
+  referenceValue: number | null;
+  absoluteDiff: number | null;
+  percentageChange: number | null; // relative %
+  percentagePointDiff: number | null; // p.p. for rates
+  status: ComparisonDeltaStatus;
+  semantic: MetricSemantic;
+  isRate: boolean;
+  formatType: 'currency' | 'integer' | 'decimal' | 'percentage' | 'multiplier';
+  tooltipFormula?: string;
+  limitationNote?: string;
+}
+
+export type EntityPresenceStatus = 
+  | 'present_in_both' 
+  | 'new_in_primary' 
+  | 'only_in_reference' 
+  | 'insufficient_identity';
+
+export interface CampaignComparisonItem {
+  id: string;
+  name: string;
+  presenceStatus: EntityPresenceStatus;
+  primarySpend: number;
+  referenceSpend: number;
+  spendDelta: number;
+  spendDeltaPct: number | null;
+  
+  primaryLeads: number;
+  referenceLeads: number;
+  leadsDelta: number;
+  leadsDeltaPct: number | null;
+  
+  primaryCpl: number | null;
+  referenceCpl: number | null;
+  cplDelta: number | null;
+  cplDeltaPct: number | null;
+  
+  primaryCtr: number | null;
+  referenceCtr: number | null;
+  ctrDeltaPP: number | null;
+
+  primaryRoas: number | null;
+  referenceRoas: number | null;
+  roasDelta: number | null;
+
+  shareOfPrimarySpend: number;
+  shareOfPrimaryLeads: number;
+  shareOfLeadDelta: number | null; // % of total lead increase/decrease
+  
+  efficiencyTrend: 'improved' | 'declined' | 'stable' | 'new' | 'paused';
+  diagnosis: string;
+  recommendation: string;
+  confidence: 'high' | 'moderate' | 'low';
+}
+
+export interface CreativeComparisonItem {
+  id: string;
+  name: string;
+  campaignName: string;
+  presenceStatus: EntityPresenceStatus;
+  
+  primarySpend: number;
+  referenceSpend: number;
+  spendDelta: number;
+  
+  primaryClicks: number;
+  referenceClicks: number;
+  
+  primaryCtr: number | null;
+  referenceCtr: number | null;
+  ctrDeltaPP: number | null;
+  
+  primaryCpc: number | null;
+  referenceCpc: number | null;
+  cpcDelta: number | null;
+
+  primaryLeads: number;
+  referenceLeads: number;
+  leadsDelta: number;
+
+  primaryCpl: number | null;
+  referenceCpl: number | null;
+  cplDelta: number | null;
+
+  primaryFrequency: number | null;
+  referenceFrequency: number | null;
+  frequencyDelta: number | null;
+
+  // Video Metrics if available
+  primaryVideoPlays?: number;
+  referenceVideoPlays?: number;
+  primaryRetention50?: number;
+  referenceRetention50?: number;
+  retention50DeltaPP?: number | null;
+
+  possibleFatigue: boolean;
+  fatigueSignals: string[];
+  classification: 'improved' | 'declined' | 'stable' | 'new' | 'paused' | 'possible_fatigue' | 'insufficient_data';
+  confidence: 'high' | 'moderate' | 'low';
+  recommendedAction: string;
+}
+
+export interface VideoRetentionCheckpointComparison {
+  checkpoint: string;
+  checkpointKey: 'video_plays' | 'video_p25' | 'video_p50' | 'video_p75' | 'video_p95' | 'video_p100';
+  primaryRate: number | null;
+  referenceRate: number | null;
+  deltaPP: number | null;
+  primaryVolume: number;
+  referenceVolume: number;
+}
+
+export interface VideoRetentionComparisonSummary {
+  hasVideoData: boolean;
+  checkpoints: VideoRetentionCheckpointComparison[];
+  biggestGainInterval: string | null;
+  biggestDropInterval: string | null;
+  completionRateDeltaPP: number | null;
+  primaryCompletionRate: number | null;
+  referenceCompletionRate: number | null;
+  confidence: 'high' | 'moderate' | 'low' | 'insufficient';
+  observation: string;
+}
+
+export interface PrioritizedActionItem {
+  id: string;
+  targetType: 'CAMPAIGN' | 'CREATIVE' | 'BUDGET' | 'FUNNEL';
+  targetName: string;
+  classification: 
+    | 'SCALE' 
+    | 'MAINTAIN' 
+    | 'CREATE_VARIATION' 
+    | 'INVESTIGATE' 
+    | 'REDUCE' 
+    | 'PAUSE' 
+    | 'RENEW_CREATIVE' 
+    | 'IMPROVE_RETENTION' 
+    | 'MONITOR';
+  priority: 'HIGH' | 'MEDIUM' | 'LOW';
+  evidence: string;
+  interpretation: string;
+  recommendedAction: string;
+  confidence: 'high' | 'moderate' | 'low' | 'insufficient';
+  limitations: string | null;
+}
+
+export interface ComparisonExecutiveSummary {
+  overallSentiment: 'POSITIVE' | 'NEUTRAL' | 'NEGATIVE' | 'MIXED';
+  headline: string;
+  narrative: string;
+  mainImprovements: string[];
+  mainDeclines: string[];
+  stableMetrics: string[];
+  keyDrivers: string[];
+  retentionHighlights: string[];
+  risksAndLimitations: string[];
+  priorities: string[];
+}
+
+export interface MonthlyComparisonResult {
+  primaryHistoryId: string;
+  referenceHistoryId: string;
+  primaryMonthLabel: string;
+  referenceMonthLabel: string;
+  primaryPeriodStart: string;
+  primaryPeriodEnd: string;
+  referencePeriodStart: string;
+  referencePeriodEnd: string;
+  primaryCoverageStatus: CoverageStatus;
+  referenceCoverageStatus: CoverageStatus;
+  
+  isAsymmetricPeriod: boolean;
+  primaryDays: number;
+  referenceDays: number;
+  
+  dailyPacing: {
+    primarySpendPerDay: number;
+    referenceSpendPerDay: number;
+    spendPerDayDelta: number;
+    primaryLeadsPerDay: number;
+    referenceLeadsPerDay: number;
+    leadsPerDayDelta: number;
+    primaryClicksPerDay: number;
+    referenceClicksPerDay: number;
+  };
+  
+  kpiDeltas: Record<string, MetricDelta>;
+  campaignComparisons: CampaignComparisonItem[];
+  creativeComparisons: CreativeComparisonItem[];
+  videoRetention: VideoRetentionComparisonSummary;
+  executiveSummary: ComparisonExecutiveSummary;
+  actions: PrioritizedActionItem[];
+  confidenceLevel: 'high' | 'moderate' | 'low' | 'insufficient';
+  versionCompatibility: {
+    compatible: boolean;
+    notes: string;
+  };
+}
+
 

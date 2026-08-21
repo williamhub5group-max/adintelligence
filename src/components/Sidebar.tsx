@@ -33,52 +33,52 @@ export default function Sidebar({ activeTab, setActiveTab, healthScoreNumber = 0
   ];
 
   return (
-    <aside id="app-sidebar" className="w-full md:w-60 shrink-0 bg-[#090d16] border-b md:border-b-0 md:border-r border-[#151d2f] p-3 space-y-4">
+    <aside id="app-sidebar" className="w-full md:w-64 shrink-0 bg-[#050811] border-b md:border-b-0 md:border-r border-[#141b2d] p-4 space-y-6">
       
       {/* Quick Health Score Box */}
-      <div className="bg-[#05070c] border border-[#182033] rounded-lg p-3 relative overflow-hidden">
-        <div className="flex items-center justify-between mb-1.5">
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">Saúde da Conta</span>
+      <div className="bg-[#03060f] border border-[#141d33] rounded-2xl p-4 relative overflow-hidden">
+        <div className="flex items-center justify-between mb-2">
+          <span className="text-[11px] font-bold tracking-wider uppercase text-zinc-400">Saúde da Conta</span>
           {hasReport ? (
-            <span className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold border ${
-              healthScoreNumber >= 80 ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' :
+            <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold border ${
+              healthScoreNumber >= 80 ? 'bg-blue-500/10 text-blue-400 border-blue-500/30' :
               healthScoreNumber >= 60 ? 'bg-amber-500/10 text-amber-400 border-amber-500/20' :
               'bg-rose-500/10 text-rose-400 border-rose-500/20'
             }`}>
               {healthScoreNumber}/100
             </span>
           ) : (
-            <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-[#151d2f] text-zinc-400 border border-[#1e2942]">
+            <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-[#0a0f1d] text-zinc-400 border border-[#19233d]">
               -- / 100
             </span>
           )}
         </div>
         
-        <div className="w-full bg-[#151d2f] rounded-full h-1.5 mb-1.5 overflow-hidden">
+        <div className="w-full bg-[#0d1426] rounded-full h-1.5 mb-2 overflow-hidden">
           {hasReport ? (
             <div 
               className={`h-1.5 rounded-full transition-all duration-500 ${
-                healthScoreNumber >= 80 ? 'bg-emerald-400' :
+                healthScoreNumber >= 80 ? 'bg-blue-500' :
                 healthScoreNumber >= 60 ? 'bg-amber-400' :
                 'bg-rose-400'
               }`}
               style={{ width: `${Math.min(100, Math.max(0, healthScoreNumber))}%` }}
             />
           ) : (
-            <div className="h-1.5 rounded-full bg-[#151d2f] w-0" />
+            <div className="h-1.5 rounded-full bg-[#151f38] w-0" />
           )}
         </div>
 
-        <p className="text-[10px] text-zinc-400 leading-tight">
+        <p className="text-[11px] text-zinc-400 leading-tight font-medium">
           {hasReport 
-            ? 'Calculado com base nas metas ativas.' 
-            : 'Importe um relatório para calcular.'}
+            ? 'Calculado com base nas suas metas ativas.' 
+            : 'Importe um relatório do Meta Ads para calcular.'}
         </p>
       </div>
 
       {/* Navigation Menu */}
-      <nav className="space-y-0.5">
-        <div className="text-[9px] font-mono font-semibold uppercase tracking-wider text-zinc-400 px-2.5 mb-1">
+      <nav className="space-y-1">
+        <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-blue-400 px-3 mb-2">
           Módulos de Análise
         </div>
         {navItems.map((item) => {
@@ -90,14 +90,14 @@ export default function Sidebar({ activeTab, setActiveTab, healthScoreNumber = 0
               key={item.id}
               id={`nav-item-${item.id}`}
               onClick={() => setActiveTab(item.id)}
-              className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+              className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                 isActive
-                  ? 'bg-blue-600 text-white font-semibold'
-                  : 'text-zinc-400 hover:text-white hover:bg-[#151d2f]'
+                  ? 'bg-blue-600 text-white font-bold shadow-md shadow-blue-600/25'
+                  : 'text-zinc-400 hover:text-white hover:bg-[#0c1222]'
               }`}
             >
-              <div className="flex items-center gap-2">
-                <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-white' : 'text-zinc-400'}`} />
+              <div className="flex items-center gap-2.5">
+                <Icon className={`w-4 h-4 ${isActive ? 'text-white' : 'text-zinc-400'}`} />
                 <span>{item.label}</span>
               </div>
             </button>
@@ -106,18 +106,17 @@ export default function Sidebar({ activeTab, setActiveTab, healthScoreNumber = 0
       </nav>
 
       {/* Strategic Tip Box */}
-      <div className="bg-[#05070c] border border-[#182033] rounded-lg p-3 space-y-1.5">
-        <div className="flex items-center gap-1.5 text-zinc-300 font-semibold text-xs">
+      <div className="bg-[#03060f] border border-[#141d33] rounded-2xl p-3.5 space-y-2">
+        <div className="flex items-center gap-2 text-white font-bold text-xs uppercase tracking-wider">
           <Sparkles className="w-3.5 h-3.5 text-blue-400" />
-          <span>Diretriz</span>
+          <span>Dica Estratégica</span>
         </div>
-        <p className="text-[10px] text-zinc-400 leading-relaxed">
-          Verifique CTR e CPC antes de pausar anúncios por CPL alto para isolar criativo de landing page.
+        <p className="text-[11px] text-zinc-400 leading-relaxed font-normal">
+          Não pause um anúncio apenas pelo CPL alto. Verifique o CTR e o CPM para saber se o problema é a peça publicitária ou a página de destino.
         </p>
       </div>
 
     </aside>
   );
 }
-
 

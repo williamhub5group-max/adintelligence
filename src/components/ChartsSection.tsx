@@ -23,9 +23,9 @@ export default function ChartsSection({ campaigns, creatives }: ChartsSectionPro
 
   // Prepare Campaign Data for Chart
   const campaignChartData = campaigns.map(c => ({
-    name: c.name.length > 20 ? c.name.slice(0, 20) + '...' : c.name,
+    name: c.name.length > 22 ? c.name.slice(0, 22) + '...' : c.name,
     Investimento: c.spend,
-    Leads: c.leads > 0 ? c.leads : c.results,
+    Leads: c.leads,
     CPL: c.cpl,
     CTR: c.ctr,
     CPC: c.cpc,
@@ -34,7 +34,7 @@ export default function ChartsSection({ campaigns, creatives }: ChartsSectionPro
 
   // Prepare Creative Data for Chart
   const creativeChartData = creatives.slice(0, 8).map(cr => ({
-    name: cr.name.length > 18 ? cr.name.slice(0, 18) + '...' : cr.name,
+    name: cr.name.length > 20 ? cr.name.slice(0, 20) + '...' : cr.name,
     CTR: cr.ctr,
     CPL: cr.cpl,
     Score: cr.score,
@@ -42,38 +42,38 @@ export default function ChartsSection({ campaigns, creatives }: ChartsSectionPro
   }));
 
   return (
-    <div id="charts-section" className="bg-[#090d16] border border-[#151d2f] rounded-xl p-5 space-y-4">
+    <div id="charts-section" className="bg-[#050811] border border-[#141b2d] rounded-2xl p-6 space-y-6 shadow-sm">
       
       {/* Header Tabs */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-[#151d2f] pb-3">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-[#141b2d] pb-4">
         <div>
-          <h3 className="text-sm font-bold text-white">Visualização de Performance</h3>
-          <p className="text-xs text-zinc-400 mt-0.5 font-normal">
-            Correlação entre investimento, tração de anúncios e custo por resultado
+          <h3 className="text-base font-extrabold text-white uppercase tracking-tight">Visualizações & Performance</h3>
+          <p className="text-xs text-zinc-400 mt-0.5 font-medium">
+            Análise gráfica de distribuição financeira e eficiência por ativo
           </p>
         </div>
 
-        <div className="flex items-center gap-1 bg-[#05070c] p-1 border border-[#182033] rounded-lg text-xs">
+        <div className="flex items-center gap-1.5 bg-[#000000] p-1 border border-[#141b2d] rounded-xl text-xs font-semibold">
           <button
             onClick={() => setActiveChart('spend_leads')}
-            className={`px-2.5 py-1 rounded transition-all cursor-pointer font-medium ${
-              activeChart === 'spend_leads' ? 'bg-[#151d2f] text-white font-semibold' : 'text-zinc-400 hover:text-zinc-200'
+            className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+              activeChart === 'spend_leads' ? 'bg-blue-600 text-white font-bold shadow-sm shadow-blue-600/20' : 'text-zinc-400 hover:text-white'
             }`}
           >
             Investimento x Leads
           </button>
           <button
             onClick={() => setActiveChart('ctr_cpl')}
-            className={`px-2.5 py-1 rounded transition-all cursor-pointer font-medium ${
-              activeChart === 'ctr_cpl' ? 'bg-[#151d2f] text-white font-semibold' : 'text-zinc-400 hover:text-zinc-200'
+            className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+              activeChart === 'ctr_cpl' ? 'bg-blue-600 text-white font-bold shadow-sm shadow-blue-600/20' : 'text-zinc-400 hover:text-white'
             }`}
           >
-            CTR x CPL
+            CTR x CPL por Campanha
           </button>
           <button
             onClick={() => setActiveChart('creatives')}
-            className={`px-2.5 py-1 rounded transition-all cursor-pointer font-medium ${
-              activeChart === 'creatives' ? 'bg-[#151d2f] text-white font-semibold' : 'text-zinc-400 hover:text-zinc-200'
+            className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+              activeChart === 'creatives' ? 'bg-blue-600 text-white font-bold shadow-sm shadow-blue-600/20' : 'text-zinc-400 hover:text-white'
             }`}
           >
             Score de Criativos
@@ -82,44 +82,44 @@ export default function ChartsSection({ campaigns, creatives }: ChartsSectionPro
       </div>
 
       {/* Chart Canvas Container */}
-      <div className="w-full h-72 pt-2">
+      <div className="w-full h-80 pt-2">
         <ResponsiveContainer width="100%" height="100%">
           {activeChart === 'spend_leads' ? (
-            <BarChart data={campaignChartData} margin={{ top: 10, right: 10, left: -10, bottom: 25 }}>
-              <CartesianGrid strokeDasharray="2 2" stroke="#151d2f" vertical={false} />
-              <XAxis dataKey="name" stroke="#52525b" fontSize={10} interval={0} angle={-15} textAnchor="end" />
-              <YAxis yAxisId="left" stroke="#71717a" fontSize={10} tickFormatter={(v) => `R$ ${v}`} />
-              <YAxis yAxisId="right" orientation="right" stroke="#3b82f6" fontSize={10} />
+            <BarChart data={campaignChartData} margin={{ top: 10, right: 20, left: 0, bottom: 20 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#121a2d" opacity={0.8} />
+              <XAxis dataKey="name" stroke="#71717a" fontSize={11} interval={0} angle={-15} textAnchor="end" />
+              <YAxis yAxisId="left" stroke="#a1a1aa" fontSize={11} />
+              <YAxis yAxisId="right" orientation="right" stroke="#3b82f6" fontSize={11} />
               <Tooltip 
-                contentStyle={{ backgroundColor: '#090d16', borderColor: '#182033', borderRadius: '8px', fontSize: '11px', color: '#fff' }} 
+                contentStyle={{ backgroundColor: '#000000', borderColor: '#1e2942', borderRadius: '12px', fontSize: '12px', color: '#fff' }} 
               />
-              <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }} />
-              <Bar yAxisId="left" dataKey="Investimento" fill="#475569" radius={[3, 3, 0, 0]} name="Investimento (R$)" />
-              <Bar yAxisId="right" dataKey="Leads" fill="#3b82f6" radius={[3, 3, 0, 0]} name="Resultados / Leads" />
+              <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }} />
+              <Bar yAxisId="left" dataKey="Investimento" fill="#ffffff" radius={[4, 4, 0, 0]} name="Investimento (R$)" />
+              <Bar yAxisId="right" dataKey="Leads" fill="#3b82f6" radius={[4, 4, 0, 0]} name="Total de Leads" />
             </BarChart>
           ) : activeChart === 'ctr_cpl' ? (
-            <LineChart data={campaignChartData} margin={{ top: 10, right: 10, left: -10, bottom: 25 }}>
-              <CartesianGrid strokeDasharray="2 2" stroke="#151d2f" vertical={false} />
-              <XAxis dataKey="name" stroke="#52525b" fontSize={10} interval={0} angle={-15} textAnchor="end" />
-              <YAxis yAxisId="left" stroke="#3b82f6" fontSize={10} unit="%" />
-              <YAxis yAxisId="right" orientation="right" stroke="#f43f5e" fontSize={10} unit="R$" />
+            <LineChart data={campaignChartData} margin={{ top: 10, right: 20, left: 0, bottom: 20 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#121a2d" opacity={0.8} />
+              <XAxis dataKey="name" stroke="#71717a" fontSize={11} interval={0} angle={-15} textAnchor="end" />
+              <YAxis yAxisId="left" stroke="#60a5fa" fontSize={11} unit="%" />
+              <YAxis yAxisId="right" orientation="right" stroke="#ef4444" fontSize={11} unit="R$" />
               <Tooltip 
-                contentStyle={{ backgroundColor: '#090d16', borderColor: '#182033', borderRadius: '8px', fontSize: '11px', color: '#fff' }} 
+                contentStyle={{ backgroundColor: '#000000', borderColor: '#1e2942', borderRadius: '12px', fontSize: '12px', color: '#fff' }} 
               />
-              <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }} />
-              <Line yAxisId="left" type="monotone" dataKey="CTR" stroke="#3b82f6" strokeWidth={2} dot={{ r: 3 }} name="CTR (%)" />
-              <Line yAxisId="right" type="monotone" dataKey="CPL" stroke="#f43f5e" strokeWidth={2} dot={{ r: 3 }} name="CPL (R$)" />
+              <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }} />
+              <Line yAxisId="left" type="monotone" dataKey="CTR" stroke="#60a5fa" strokeWidth={2.5} dot={{ r: 4 }} name="CTR (%)" />
+              <Line yAxisId="right" type="monotone" dataKey="CPL" stroke="#ef4444" strokeWidth={2.5} dot={{ r: 4 }} name="CPL (R$)" />
             </LineChart>
           ) : (
-            <BarChart data={creativeChartData} margin={{ top: 10, right: 10, left: -10, bottom: 25 }}>
-              <CartesianGrid strokeDasharray="2 2" stroke="#151d2f" vertical={false} />
-              <XAxis dataKey="name" stroke="#52525b" fontSize={10} interval={0} angle={-15} textAnchor="end" />
-              <YAxis stroke="#71717a" fontSize={10} domain={[0, 100]} />
+            <BarChart data={creativeChartData} margin={{ top: 10, right: 20, left: 0, bottom: 20 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#121a2d" opacity={0.8} />
+              <XAxis dataKey="name" stroke="#71717a" fontSize={11} interval={0} angle={-15} textAnchor="end" />
+              <YAxis stroke="#ffffff" fontSize={11} domain={[0, 100]} />
               <Tooltip 
-                contentStyle={{ backgroundColor: '#090d16', borderColor: '#182033', borderRadius: '8px', fontSize: '11px', color: '#fff' }} 
+                contentStyle={{ backgroundColor: '#000000', borderColor: '#1e2942', borderRadius: '12px', fontSize: '12px', color: '#fff' }} 
               />
-              <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }} />
-              <Bar dataKey="Score" fill="#3b82f6" radius={[3, 3, 0, 0]} name="Score do Criativo (0-100)" />
+              <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }} />
+              <Bar dataKey="Score" fill="#3b82f6" radius={[4, 4, 0, 0]} name="Score do Criativo (0-100)" />
             </BarChart>
           )}
         </ResponsiveContainer>
@@ -128,5 +128,4 @@ export default function ChartsSection({ campaigns, creatives }: ChartsSectionPro
     </div>
   );
 }
-
 
