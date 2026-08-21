@@ -34,7 +34,7 @@ export default function Navbar({
 }: NavbarProps) {
   return (
     <header id="app-navbar" className="bg-[#050811] border-b border-[#141b2d] sticky top-0 z-40 backdrop-blur-md bg-[#050811]/95">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div className="w-full px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-4">
         
         {/* HubFive Brand Identity */}
         <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-start">

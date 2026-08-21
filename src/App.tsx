@@ -339,7 +339,7 @@ export default function App() {
       />
 
       {/* Main Full-Width Layout */}
-      <div className="flex-1 max-w-7xl w-full mx-auto flex flex-col md:flex-row">
+      <div className="flex-1 w-full flex flex-col md:flex-row">
         
         {/* Sidebar */}
         <Sidebar 
@@ -355,7 +355,7 @@ export default function App() {
         />
 
         {/* Content View Area */}
-        <main id="main-content-area" className="flex-1 p-4 sm:p-6 space-y-6 overflow-y-auto">
+        <main id="main-content-area" className="flex-1 min-w-0 p-4 sm:p-6 space-y-6 overflow-y-auto">
           
           {/* ---------------------------------------------------- */}
           {/* CONTEXT 1: HISTORICAL COMPARISON VIEW                */}
