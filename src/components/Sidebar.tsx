@@ -8,7 +8,8 @@ import {
   Settings2, 
   Flame,
   Video,
-  Bot
+  Bot,
+  CalendarDays
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -26,6 +27,7 @@ export default function Sidebar({ activeTab, setActiveTab, healthScoreNumber = 0
     { id: 'creatives', label: 'Criativos & Anúncios', icon: Flame },
     { id: 'video-retention', label: 'Retenção do Vídeo', icon: Video },
     { id: 'ai-analysis', label: 'Análise Estratégica IA', icon: Bot },
+    { id: 'history', label: 'Histórico', icon: CalendarDays },
     { id: 'upload', label: 'Importar Relatório', icon: FileUp },
     { id: 'settings', label: 'Metas & Benchmarks', icon: Settings2 },
   ];

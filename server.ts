@@ -1,5 +1,6 @@
 import express from 'express';
 import path from 'path';
+import fs from 'fs';
 import dotenv from 'dotenv';
 import { createServer as createViteServer } from 'vite';
 import { GoogleGenAI, Type } from '@google/genai';
@@ -9,11 +10,243 @@ dotenv.config();
 const app = express();
 const PORT = 3000;
 
-app.use(express.json({ limit: '10mb' }));
+app.use(express.json({ limit: '50mb' }));
+
+// Persistence directory and file path for monthly history storage
+const DATA_DIR = path.join(process.cwd(), 'data');
+const HISTORY_FILE_PATH = path.join(DATA_DIR, 'monthly_histories.json');
+
+// Ensure data directory and storage file exist
+async function ensureStorageFile() {
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    if (!fs.existsSync(HISTORY_FILE_PATH)) {
+      fs.writeFileSync(HISTORY_FILE_PATH, JSON.stringify([]), 'utf-8');
+    }
+  } catch (err) {
+    console.error('Erro ao inicializar diretório de armazenamento:', err);
+  }
+}
+ensureStorageFile();
+
+async function readHistoriesFromDisk(): Promise<any[]> {
+  try {
+    await ensureStorageFile();
+    const content = fs.readFileSync(HISTORY_FILE_PATH, 'utf-8');
+    return JSON.parse(content || '[]');
+  } catch (err) {
+    console.error('Erro ao ler históricos do disco:', err);
+    return [];
+  }
+}
+
+async function writeHistoriesToDisk(records: any[]): Promise<boolean> {
+  try {
+    await ensureStorageFile();
+    // Write atomically using temporary file to prevent corruption
+    const tempFile = `${HISTORY_FILE_PATH}.tmp`;
+    fs.writeFileSync(tempFile, JSON.stringify(records, null, 2), 'utf-8');
+    fs.renameSync(tempFile, HISTORY_FILE_PATH);
+    return true;
+  } catch (err) {
+    console.error('Erro ao salvar históricos no disco:', err);
+    return false;
+  }
+}
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', app: 'Ad Intelligence HubFive', timestamp: new Date().toISOString() });
+});
+
+// ----------------------------------------------------------------
+// MONTHLY HISTORY REST API
+// ----------------------------------------------------------------
+
+// 1. GET /api/history - Lists lightweight metadata for all stored months
+app.get('/api/history', async (req, res) => {
+  try {
+    const records = await readHistoriesFromDisk();
+    // Return only metadata without the heavy normalizedRows for fast list loading
+    const metaList = records.map(r => ({
+      id: r.id,
+      workspace_or_owner_id: r.workspace_or_owner_id || 'default_workspace',
+      month: r.month,
+      year: r.year,
+      month_label: r.month_label,
+      period_start: r.period_start,
+      period_end: r.period_end,
+      timezone: r.timezone || 'America/Sao_Paulo',
+      coverage_status: r.coverage_status,
+      period_detection_source: r.period_detection_source,
+      original_file_name: r.original_file_name,
+      file_type: r.file_type || 'csv',
+      file_checksum: r.file_checksum,
+      file_size_bytes: r.file_size_bytes,
+      imported_at: r.imported_at,
+      imported_by: r.imported_by || 'Usuário Atual',
+      processing_status: r.processing_status || 'ready',
+      data_quality_status: r.data_quality_status || 'valid',
+      spend: r.spend || (r.summarySnapshot?.spend ?? 0),
+      impressions: r.impressions || (r.summarySnapshot?.impressions ?? 0),
+      clicks: r.clicks || (r.summarySnapshot?.link_clicks ?? 0),
+      conversions: r.conversions || ((r.summarySnapshot?.purchases ?? 0) + (r.summarySnapshot?.leads ?? 0)),
+      roas: r.roas || (r.summarySnapshot?.roas ?? 0),
+      rowCount: r.rowCount || (r.normalizedRows?.length ?? 0),
+      healthScoreNumber: r.healthScoreNumber || (r.healthScoreSnapshot?.overallScore ?? 0),
+      created_at: r.created_at || r.imported_at,
+      updated_at: r.updated_at || r.imported_at
+    }));
+
+    // Sort descending: year DESC, then month DESC
+    metaList.sort((a, b) => {
+      if (b.year !== a.year) return b.year - a.year;
+      return b.month - a.month;
+    });
+
+    res.json({ histories: metaList });
+  } catch (err: any) {
+    console.error('Erro ao listar históricos:', err);
+    res.status(500).json({ error: 'Erro ao listar históricos de análises.' });
+  }
+});
+
+// 2. GET /api/history/:id - Fetches the complete historical snapshot and dataset
+app.get('/api/history/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const records = await readHistoriesFromDisk();
+    const found = records.find(r => r.id === id);
+
+    if (!found) {
+      return res.status(404).json({ error: 'Análise histórica mensal não encontrada.' });
+    }
+
+    res.json({ history: found });
+  } catch (err: any) {
+    console.error('Erro ao obter histórico:', err);
+    res.status(500).json({ error: 'Erro ao obter dados do histórico.' });
+  }
+});
+
+// 3. POST /api/history - Creates a new monthly analysis history record
+app.post('/api/history', async (req, res) => {
+  try {
+    const payload = req.body;
+    const { month, year, month_label, period_start, period_end, file_checksum, replaceExisting } = payload;
+
+    if (!month || !year || !payload.normalizedRows || payload.normalizedRows.length === 0) {
+      return res.status(400).json({ error: 'Dados insuficientes ou inválidos para salvar histórico mensal.' });
+    }
+
+    const records = await readHistoriesFromDisk();
+
+    // Check exact duplicate file checksum
+    const exactDup = records.find(r => r.file_checksum && r.file_checksum === file_checksum);
+    if (exactDup && !replaceExisting) {
+      return res.status(409).json({ 
+        error: 'DUPLICATE_FILE', 
+        message: `Este mesmo relatório já foi importado anteriormente para ${exactDup.month_label}.`,
+        existingId: exactDup.id
+      });
+    }
+
+    // Check same month and year collision
+    const sameMonthIdx = records.findIndex(r => r.year === year && r.month === month);
+    if (sameMonthIdx !== -1 && !replaceExisting) {
+      const existing = records[sameMonthIdx];
+      return res.status(409).json({
+        error: 'MONTH_ALREADY_EXISTS',
+        message: `Já existe uma análise salva para ${existing.month_label} (importada em ${new Date(existing.imported_at).toLocaleDateString('pt-BR')}).`,
+        existingId: existing.id,
+        existingLabel: existing.month_label
+      });
+    }
+
+    const historyId = payload.id || `month_${year}_${String(month).padStart(2, '0')}`;
+    const nowIso = new Date().toISOString();
+
+    const newRecord = {
+      ...payload,
+      id: historyId,
+      created_at: nowIso,
+      updated_at: nowIso,
+      imported_at: payload.imported_at || nowIso,
+      processing_status: 'ready'
+    };
+
+    let updatedRecords: any[];
+    if (sameMonthIdx !== -1 && replaceExisting) {
+      // Replace existing record
+      updatedRecords = [...records];
+      updatedRecords[sameMonthIdx] = {
+        ...newRecord,
+        id: records[sameMonthIdx].id,
+        created_at: records[sameMonthIdx].created_at,
+        updated_at: nowIso
+      };
+    } else {
+      // Add new record
+      updatedRecords = [newRecord, ...records];
+    }
+
+    await writeHistoriesToDisk(updatedRecords);
+    res.status(201).json({ success: true, history: newRecord });
+  } catch (err: any) {
+    console.error('Erro ao salvar histórico:', err);
+    res.status(500).json({ error: 'Erro ao persistir análise mensal no servidor.' });
+  }
+});
+
+// 4. PUT /api/history/:id - Updates or replaces an existing monthly analysis
+app.put('/api/history/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const payload = req.body;
+    const records = await readHistoriesFromDisk();
+    const idx = records.findIndex(r => r.id === id);
+
+    if (idx === -1) {
+      return res.status(404).json({ error: 'Histórico não encontrado para atualização.' });
+    }
+
+    const nowIso = new Date().toISOString();
+    const updatedRecord = {
+      ...records[idx],
+      ...payload,
+      id,
+      updated_at: nowIso
+    };
+
+    records[idx] = updatedRecord;
+    await writeHistoriesToDisk(records);
+
+    res.json({ success: true, history: updatedRecord });
+  } catch (err: any) {
+    console.error('Erro ao atualizar histórico:', err);
+    res.status(500).json({ error: 'Erro ao atualizar histórico.' });
+  }
+});
+
+// 5. DELETE /api/history/:id - Deletes a monthly analysis
+app.delete('/api/history/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const records = await readHistoriesFromDisk();
+    const filtered = records.filter(r => r.id !== id);
+
+    if (filtered.length === records.length) {
+      return res.status(404).json({ error: 'Histórico não encontrado para exclusão.' });
+    }
+
+    await writeHistoriesToDisk(filtered);
+    res.json({ success: true, message: 'Análise mensal excluída com sucesso.' });
+  } catch (err: any) {
+    console.error('Erro ao excluir histórico:', err);
+    res.status(500).json({ error: 'Erro ao excluir análise histórica.' });
+  }
 });
 
 // Strategic AI Analysis API Endpoint

@@ -390,4 +390,77 @@ export interface AccountRetentionFunnel {
   creativeElementToInvestigate: string;
 }
 
+// ----------------------------------------------------
+// MONTHLY HISTORICAL ANALYSIS TYPES & DATA MODELS
+// ----------------------------------------------------
+
+export type CoverageStatus = 'complete_month' | 'partial_month' | 'manually_confirmed' | 'invalid';
+export type ProcessingStatus = 'processing' | 'ready' | 'failed' | 'replaced' | 'archived';
+export type HistoryDataQualityStatus = 'valid' | 'partial_metrics' | 'insufficient_data' | 'inconsistent_data';
+export type PeriodDetectionSource = 'ROW_DATES' | 'REPORT_COLUMNS' | 'RAW_METADATA' | 'MANUAL_SELECTION';
+
+export interface PeriodDetectionResult {
+  month: number; // 1 to 12
+  year: number; // e.g. 2026
+  monthLabel: string; // e.g. "Julho de 2026"
+  startDate: string; // "2026-07-01"
+  endDate: string; // "2026-07-31"
+  coverageStatus: CoverageStatus;
+  source: PeriodDetectionSource;
+  isMultipleMonths: boolean;
+  detectedMonthsList?: string[];
+  daysCount: number;
+  daysInMonth: number;
+  confidence: 'HIGH' | 'MEDIUM' | 'LOW' | 'MANUAL';
+  message?: string;
+}
+
+export interface MonthlyHistoricalItemMeta {
+  id: string; // e.g. "month_2026_07" or UUID
+  workspace_or_owner_id?: string;
+  month: number; // 1 to 12
+  year: number; // 2026
+  month_label: string; // "Julho de 2026"
+  period_start: string; // "2026-07-01"
+  period_end: string; // "2026-07-31"
+  timezone: string; // "America/Sao_Paulo"
+  coverage_status: CoverageStatus;
+  period_detection_source: PeriodDetectionSource;
+  original_file_name: string;
+  file_type: 'csv' | 'xlsx' | 'xls';
+  file_checksum: string;
+  file_size_bytes?: number;
+  imported_at: string; // ISO 8601
+  imported_by?: string;
+  processing_status: ProcessingStatus;
+  data_quality_status: HistoryDataQualityStatus;
+  
+  // High-level cached metrics for instantaneous list rendering
+  spend: number;
+  impressions: number;
+  clicks: number;
+  conversions: number;
+  roas: number;
+  rowCount: number;
+  healthScoreNumber: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface MonthlyAnalysisHistoryRecord extends MonthlyHistoricalItemMeta {
+  normalized_dataset_reference?: string;
+  
+  // Full Normalized Dataset & Snapshots
+  normalizedRows: MetaNormalizedRow[];
+  summarySnapshot: MetricSummary;
+  healthScoreSnapshot: HealthScore;
+  aiReportSnapshot: AIAnalysisReport | null;
+  validationReportSnapshot: ImportValidationReport;
+  importDiagnosticSnapshot?: ImportDiagnostic;
+  benchmarksApplied: UserBenchmarks;
+  
+  parser_version: string;
+  analysis_engine_version: string;
+}
+
 
