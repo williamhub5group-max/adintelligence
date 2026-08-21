@@ -5,7 +5,9 @@ import {
   Info,
   PauseCircle,
   TrendingUp,
-  RefreshCw
+  RefreshCw,
+  SlidersHorizontal,
+  X
 } from 'lucide-react';
 import { EntityMetrics, ActionRecommendation } from '../types';
 
@@ -34,6 +36,9 @@ export default function CampaignsTable({ campaigns }: CampaignsTableProps) {
     if (typeof valA === 'number' && typeof valB === 'number') {
       return sortOrder === 'desc' ? valB - valA : valA - valB;
     }
+    if (typeof valA === 'string' && typeof valB === 'string') {
+      return sortOrder === 'desc' ? valB.localeCompare(valA) : valA.localeCompare(valB);
+    }
     return 0;
   });
 
@@ -49,48 +54,48 @@ export default function CampaignsTable({ campaigns }: CampaignsTableProps) {
   const getActionBadge = (action: ActionRecommendation) => {
     switch (action) {
       case 'SCALE':
-        return <span className="px-2.5 py-1 text-[11px] font-mono font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded inline-flex items-center gap-1"><TrendingUp className="w-3 h-3" /> ESCALAR</span>;
+        return <span className="px-2 py-0.5 text-[10px] font-mono font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded inline-flex items-center gap-1"><TrendingUp className="w-3 h-3" /> Escalar</span>;
       case 'RENEW_CREATIVE':
-        return <span className="px-2.5 py-1 text-[11px] font-mono font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20 rounded inline-flex items-center gap-1"><RefreshCw className="w-3 h-3" /> RENOVAR CRIATIVO</span>;
+        return <span className="px-2 py-0.5 text-[10px] font-mono font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20 rounded inline-flex items-center gap-1"><RefreshCw className="w-3 h-3" /> Renovar</span>;
       case 'REVIEW_LANDING_PAGE':
-        return <span className="px-2.5 py-1 text-[11px] font-mono font-bold bg-sky-500/10 text-sky-400 border border-sky-500/20 rounded inline-flex items-center gap-1"><Info className="w-3 h-3" /> REVISAR PÁGINA</span>;
+        return <span className="px-2 py-0.5 text-[10px] font-mono font-semibold bg-sky-500/10 text-sky-400 border border-sky-500/20 rounded inline-flex items-center gap-1"><Info className="w-3 h-3" /> Página</span>;
       case 'PAUSE':
-        return <span className="px-2.5 py-1 text-[11px] font-mono font-bold bg-rose-500/10 text-rose-400 border border-rose-500/20 rounded inline-flex items-center gap-1"><PauseCircle className="w-3 h-3" /> PAUSAR</span>;
+        return <span className="px-2 py-0.5 text-[10px] font-mono font-semibold bg-rose-500/10 text-rose-400 border border-rose-500/20 rounded inline-flex items-center gap-1"><PauseCircle className="w-3 h-3" /> Pausar</span>;
       default:
-        return <span className="px-2.5 py-1 text-[11px] font-mono font-bold bg-zinc-800 text-zinc-300 border border-zinc-700 rounded">MANTER</span>;
+        return <span className="px-2 py-0.5 text-[10px] font-mono font-semibold bg-zinc-800/80 text-zinc-300 border border-zinc-700/60 rounded">Manter</span>;
     }
   };
 
   return (
-    <div id="campaigns-table-container" className="bg-[#050811] border border-[#141b2d] rounded-2xl p-6 space-y-6 shadow-sm">
+    <div id="campaigns-table-container" className="bg-[#090d16] border border-[#151d2f] rounded-xl p-5 space-y-4">
       
       {/* Top Filter Bar */}
-      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         <div>
-          <h3 className="text-base font-extrabold text-white uppercase tracking-tight">Análise por Campanha</h3>
-          <p className="text-xs text-zinc-400 mt-0.5 font-medium">
-            Classificação determinística e métricas consolidadas por campanha
+          <h3 className="text-sm font-bold text-white">Análise por Campanha</h3>
+          <p className="text-xs text-zinc-400 mt-0.5 font-normal">
+            Eficiência e recomendação direta por ativo de mídia ({campaigns.length} campanhas)
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           {/* Search Box */}
           <div className="relative shrink-0">
-            <Search className="w-3.5 h-3.5 text-blue-400 absolute left-3 top-2.5" />
+            <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-2.5" />
             <input
               type="text"
               placeholder="Buscar campanha..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="bg-[#000000] border border-[#141b2d] focus:border-blue-500 rounded-xl pl-9 pr-3 py-1.5 text-xs text-zinc-200 placeholder-zinc-500 outline-none w-48 sm:w-60 font-medium"
+              className="bg-[#05070c] border border-[#182033] focus:border-blue-500/50 rounded-lg pl-8 pr-3 py-1.5 text-xs text-zinc-200 placeholder-zinc-500 outline-none w-44 sm:w-56 font-normal"
             />
           </div>
 
-          {/* Action Filter dropdown */}
+          {/* Action Filter */}
           <select
             value={actionFilter}
             onChange={(e) => setActionFilter(e.target.value)}
-            className="bg-[#000000] border border-[#141b2d] text-zinc-300 text-xs rounded-xl px-3 py-1.5 outline-none cursor-pointer font-medium"
+            className="bg-[#05070c] border border-[#182033] text-zinc-300 text-xs rounded-lg px-2.5 py-1.5 outline-none cursor-pointer font-normal"
           >
             <option value="ALL">Todas as Ações</option>
             <option value="SCALE">Escalar</option>
@@ -103,39 +108,35 @@ export default function CampaignsTable({ campaigns }: CampaignsTableProps) {
       </div>
 
       {/* Table */}
-      <div className="overflow-x-auto rounded-xl border border-[#141b2d]">
+      <div className="overflow-x-auto rounded-lg border border-[#151d2f]">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="border-b border-[#141b2d] text-[10px] font-mono font-bold text-zinc-400 uppercase tracking-wider bg-[#000000]">
-              <th className="py-3 px-4">Nome da Campanha</th>
-              <th className="py-3 px-4 cursor-pointer hover:text-white" onClick={() => handleSort('spend')}>
-                <div className="flex items-center gap-1">Investimento <ArrowUpDown className="w-3 h-3" /></div>
+            <tr className="border-b border-[#151d2f] text-[11px] font-mono font-medium text-zinc-400 bg-[#05070c]">
+              <th className="py-2.5 px-3.5 text-left cursor-pointer hover:text-white" onClick={() => handleSort('name')}>
+                <div className="flex items-center gap-1">Campanha <ArrowUpDown className="w-3 h-3 text-zinc-600" /></div>
               </th>
-              <th className="py-3 px-4 cursor-pointer hover:text-white" onClick={() => handleSort('ctr')}>
-                <div className="flex items-center gap-1">CTR <ArrowUpDown className="w-3 h-3" /></div>
+              <th className="py-2.5 px-3.5 text-right cursor-pointer hover:text-white" onClick={() => handleSort('spend')}>
+                <div className="flex items-center justify-end gap-1">Investimento <ArrowUpDown className="w-3 h-3 text-zinc-600" /></div>
               </th>
-              <th className="py-3 px-4 cursor-pointer hover:text-white" onClick={() => handleSort('cpc')}>
-                <div className="flex items-center gap-1">CPC <ArrowUpDown className="w-3 h-3" /></div>
+              <th className="py-2.5 px-3.5 text-right cursor-pointer hover:text-white" onClick={() => handleSort('leads')}>
+                <div className="flex items-center justify-end gap-1">Leads <ArrowUpDown className="w-3 h-3 text-zinc-600" /></div>
               </th>
-              <th className="py-3 px-4 cursor-pointer hover:text-white" onClick={() => handleSort('leads')}>
-                <div className="flex items-center gap-1">Leads <ArrowUpDown className="w-3 h-3" /></div>
+              <th className="py-2.5 px-3.5 text-right cursor-pointer hover:text-white" onClick={() => handleSort('cpl')}>
+                <div className="flex items-center justify-end gap-1">CPL <ArrowUpDown className="w-3 h-3 text-zinc-600" /></div>
               </th>
-              <th className="py-3 px-4 cursor-pointer hover:text-white" onClick={() => handleSort('cpl')}>
-                <div className="flex items-center gap-1">CPL <ArrowUpDown className="w-3 h-3" /></div>
+              <th className="py-2.5 px-3.5 text-right cursor-pointer hover:text-white" onClick={() => handleSort('ctr')}>
+                <div className="flex items-center justify-end gap-1">CTR <ArrowUpDown className="w-3 h-3 text-zinc-600" /></div>
               </th>
-              <th className="py-3 px-4 cursor-pointer hover:text-white" onClick={() => handleSort('roas')}>
-                <div className="flex items-center gap-1">ROAS <ArrowUpDown className="w-3 h-3" /></div>
+              <th className="py-2.5 px-3.5 text-center cursor-pointer hover:text-white" onClick={() => handleSort('score')}>
+                <div className="flex items-center justify-center gap-1">Score <ArrowUpDown className="w-3 h-3 text-zinc-600" /></div>
               </th>
-              <th className="py-3 px-4 cursor-pointer hover:text-white" onClick={() => handleSort('score')}>
-                <div className="flex items-center gap-1">Score <ArrowUpDown className="w-3 h-3" /></div>
-              </th>
-              <th className="py-3 px-4">Recomendação</th>
+              <th className="py-2.5 px-3.5 text-center">Ação</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#141b2d] text-xs">
+          <tbody className="divide-y divide-[#151d2f] text-xs">
             {sorted.length === 0 ? (
               <tr>
-                <td colSpan={9} className="py-8 text-center text-zinc-500 font-medium">
+                <td colSpan={7} className="py-8 text-center text-zinc-500 font-normal">
                   Nenhuma campanha encontrada com os filtros aplicados.
                 </td>
               </tr>
@@ -144,39 +145,33 @@ export default function CampaignsTable({ campaigns }: CampaignsTableProps) {
                 <tr 
                   key={camp.id} 
                   onClick={() => setSelectedCampaign(camp)}
-                  className="hover:bg-zinc-900/60 transition-colors cursor-pointer"
+                  className="hover:bg-zinc-900/40 transition-colors cursor-pointer"
                 >
-                  <td className="py-3.5 px-4 font-semibold text-zinc-200 max-w-xs truncate">
+                  <td className="py-3 px-3.5 font-medium text-zinc-200 max-w-xs truncate text-left">
                     {camp.name}
                   </td>
-                  <td className="py-3.5 px-4 font-mono font-bold text-zinc-100">
-                    R$ {camp.spend.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                  <td className="py-3 px-3.5 font-mono font-semibold text-zinc-100 text-right">
+                    R$ {camp.spend.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </td>
-                  <td className="py-3.5 px-4 font-mono text-zinc-300">
+                  <td className="py-3 px-3.5 font-mono font-medium text-zinc-200 text-right">
+                    {camp.leads > 0 ? camp.leads.toLocaleString('pt-BR') : (camp.results > 0 ? camp.results.toLocaleString('pt-BR') : '0')}
+                  </td>
+                  <td className="py-3 px-3.5 font-mono font-medium text-zinc-200 text-right">
+                    {camp.cpl > 0 ? `R$ ${camp.cpl.toFixed(2)}` : 'R$ 0,00'}
+                  </td>
+                  <td className="py-3 px-3.5 font-mono text-zinc-300 text-right">
                     {camp.ctr.toFixed(2)}%
                   </td>
-                  <td className="py-3.5 px-4 font-mono text-zinc-300">
-                    R$ {camp.cpc.toFixed(2)}
-                  </td>
-                  <td className="py-3.5 px-4 font-mono font-bold text-zinc-200">
-                    {camp.leads}
-                  </td>
-                  <td className="py-3.5 px-4 font-mono font-bold text-zinc-200">
-                    R$ {camp.cpl.toFixed(2)}
-                  </td>
-                  <td className="py-3.5 px-4 font-mono text-zinc-300">
-                    {camp.roas > 0 ? `${camp.roas.toFixed(2)}x` : '-'}
-                  </td>
-                  <td className="py-3.5 px-4 font-mono">
-                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
-                      camp.score >= 80 ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' :
+                  <td className="py-3 px-3.5 font-mono text-center">
+                    <span className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${
+                      camp.score >= 80 ? 'bg-blue-500/10 text-blue-400 border-blue-500/20' :
                       camp.score >= 60 ? 'bg-amber-500/10 text-amber-400 border-amber-500/20' :
                       'bg-rose-500/10 text-rose-400 border-rose-500/20'
                     }`}>
                       {camp.score}/100
                     </span>
                   </td>
-                  <td className="py-3.5 px-4">
+                  <td className="py-3 px-3.5 text-center">
                     {getActionBadge(camp.recommended_action)}
                   </td>
                 </tr>
@@ -186,53 +181,66 @@ export default function CampaignsTable({ campaigns }: CampaignsTableProps) {
         </table>
       </div>
 
-      {/* Campaign Detail Modal */}
+      {/* Campaign Detail Modal / Drawer */}
       {selectedCampaign && (
-        <div className="fixed inset-0 z-50 bg-[#05070a]/90 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#0d0e14] border border-[#1b1e28] rounded-2xl max-w-lg w-full p-6 space-y-5 shadow-2xl relative">
-            <div className="flex items-start justify-between">
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-[#090d16] border border-[#182033] rounded-xl max-w-lg w-full p-5 space-y-4 shadow-xl relative">
+            <div className="flex items-start justify-between gap-3">
               <div>
-                <span className="text-[10px] font-mono font-bold text-zinc-400 uppercase tracking-wider block">Detalhes da Campanha</span>
-                <h4 className="text-base font-extrabold text-white mt-0.5">{selectedCampaign.name}</h4>
+                <span className="text-[10px] font-mono font-semibold text-zinc-500 uppercase tracking-wider block">Detalhamento de Campanha</span>
+                <h4 className="text-sm font-bold text-white mt-0.5">{selectedCampaign.name}</h4>
               </div>
               <button 
                 onClick={() => setSelectedCampaign(null)} 
-                className="text-zinc-400 hover:text-white p-1 text-sm font-bold cursor-pointer"
+                className="text-zinc-500 hover:text-zinc-200 p-1 cursor-pointer"
               >
-                ✕
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 bg-[#05070a] p-4 rounded-xl border border-[#1b1e28] text-xs font-mono">
+            {/* Metrics Matrix */}
+            <div className="grid grid-cols-3 gap-2.5 bg-[#05070c] p-3 rounded-lg border border-[#182033] text-xs font-mono">
               <div>
                 <span className="text-zinc-500 block text-[9px] uppercase">INVESTIMENTO</span>
-                <span className="text-white font-bold">R$ {selectedCampaign.spend.toFixed(2)}</span>
+                <span className="text-white font-semibold">R$ {selectedCampaign.spend.toFixed(2)}</span>
+              </div>
+              <div>
+                <span className="text-zinc-500 block text-[9px] uppercase">LEADS / RESULTADOS</span>
+                <span className="text-white font-semibold">{selectedCampaign.leads}</span>
+              </div>
+              <div>
+                <span className="text-zinc-500 block text-[9px] uppercase">CPL / CUSTO RESULT.</span>
+                <span className="text-white font-semibold">R$ {selectedCampaign.cpl.toFixed(2)}</span>
               </div>
               <div>
                 <span className="text-zinc-500 block text-[9px] uppercase">CTR</span>
-                <span className="text-white font-bold">{selectedCampaign.ctr.toFixed(2)}%</span>
-              </div>
-              <div>
-                <span className="text-zinc-500 block text-[9px] uppercase">CPL</span>
-                <span className="text-white font-bold">R$ {selectedCampaign.cpl.toFixed(2)}</span>
+                <span className="text-white font-semibold">{selectedCampaign.ctr.toFixed(2)}%</span>
               </div>
               <div>
                 <span className="text-zinc-500 block text-[9px] uppercase">CPC</span>
-                <span className="text-white font-bold">R$ {selectedCampaign.cpc.toFixed(2)}</span>
+                <span className="text-white font-semibold">R$ {selectedCampaign.cpc.toFixed(2)}</span>
+              </div>
+              <div>
+                <span className="text-zinc-500 block text-[9px] uppercase">CPM</span>
+                <span className="text-white font-semibold">R$ {selectedCampaign.cpm.toFixed(2)}</span>
               </div>
             </div>
 
-            <div className="bg-[#05070a] border border-[#222634] rounded-xl p-4 space-y-1.5">
-              <span className="text-xs font-bold text-zinc-200 uppercase tracking-wider block font-mono">Diagnóstico Determinístico</span>
-              <p className="text-xs text-zinc-300 leading-relaxed font-medium">
+            {/* Diagnostic Reason */}
+            <div className="bg-[#05070c] border border-[#182033] rounded-lg p-3 space-y-1">
+              <span className="text-[11px] font-semibold text-zinc-300 block">Diagnóstico Determinístico</span>
+              <p className="text-xs text-zinc-400 leading-relaxed font-normal">
                 {selectedCampaign.reason}
               </p>
             </div>
 
-            <div className="flex justify-end">
+            <div className="flex items-center justify-between pt-1">
+              <div>
+                {getActionBadge(selectedCampaign.recommended_action)}
+              </div>
               <button
                 onClick={() => setSelectedCampaign(null)}
-                className="px-4 py-2 bg-zinc-800 hover:bg-zinc-700 text-white rounded-xl text-xs font-bold cursor-pointer transition-colors"
+                className="px-3.5 py-1.5 bg-[#151d2f] hover:bg-[#1e2942] text-zinc-200 rounded-lg text-xs font-semibold cursor-pointer transition-colors"
               >
                 Fechar
               </button>
@@ -244,4 +252,5 @@ export default function CampaignsTable({ campaigns }: CampaignsTableProps) {
     </div>
   );
 }
+
 
